@@ -2048,10 +2048,9 @@ export function launchQualquester() {
                         }
                     } catch (e) { }
 
-                    const apiCandidate = (W.Common?.RestAPI && typeof W.Common.RestAPI.post === "function" ? W.Common.RestAPI : null)
-                        || W.findByProps("get", "post", "put")
-                        || W.findByProps("get", "post")
-                        || W.find(m => m && typeof m.get === "function" && typeof m.post === "function")
+                    const apiCandidate = (W.Common?.RestAPI && typeof W.Common.RestAPI.post === "function" && typeof W.Common.RestAPI.del === "function" ? W.Common.RestAPI : null)
+                        || W.findByProps("get", "post", "del", "put")
+                        || W.find(m => m && typeof m.get === "function" && typeof m.post === "function" && typeof m.del === "function")
                         || W.Common?.RestAPI;
                     if (apiCandidate && !apiCandidate.del && typeof apiCandidate.delete === "function") {
                         apiCandidate.del = apiCandidate.delete;
