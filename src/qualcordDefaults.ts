@@ -40,6 +40,7 @@ export const SYSTEM_DEFAULT_PLUGIN_IDS: string[] = [
 export const SYSTEM_REQUIRED_PLUGIN_IDS: string[] = [
     "MyCustomPlugin",
     "ServerListAPI",
+    "ValidUser",
 ];
 
 // Schnelle Sets für blitzschnelle Abfragen
