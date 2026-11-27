@@ -1,3 +1,3 @@
 /* Automatisch generiert durch version.json */
-export const QUALCORD_VERSION = "1.0.43";
-export const QUALCORD_BUILD = 44;
+export const QUALCORD_VERSION = "1.0.44";
+export const QUALCORD_BUILD = 45;

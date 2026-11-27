@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import "./QualcordUpdateModal.css";
+
 import { DataStore } from "@api/index";
 import { Modal, openModal, React, useEffect, useMemo, useState } from "@webpack/common";
 
@@ -215,7 +217,7 @@ function QualcordUpdateModal(props: any) {
                 style={{
                     display: "flex",
                     flexDirection: "column",
-                    height: "min(66vh, 540px)",
+                    height: "min(70vh, 595px)",
                     minHeight: "420px",
                     padding: "4px 6px 6px"
                 }}
@@ -289,11 +291,12 @@ function QualcordUpdateModal(props: any) {
 
                 {/* Scrollable Body */}
                 <div
+                    className="vc-qualcord-update-scroll"
                     style={{
                         flex: 1,
                         minHeight: 0,
                         overflowY: "auto",
-                        padding: "14px 4px 10px 0",
+                        padding: "14px 8px 10px 0",
                         display: "flex",
                         flexDirection: "column",
                         gap: "10px"
@@ -428,6 +431,7 @@ function QualcordUpdateModal(props: any) {
                                 filteredCommits.map((c, i) => (
                                     <a
                                         key={c.fullHash || c.hash + i}
+                                        className="vc-qualcord-update-commit"
                                         href={c.url}
                                         target="_blank"
                                         rel="noreferrer"
