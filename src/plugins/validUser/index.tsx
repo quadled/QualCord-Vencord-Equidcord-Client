@@ -16,14 +16,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Devs } from "@utils/constants";
 import { isNonNullish } from "@utils/guards";
 import { sleep } from "@utils/misc";
 import { Queue } from "@utils/Queue";
-import definePlugin from "@utils/types";
+import definePlugin, { OptionType } from "@utils/types";
 import { ProfileBadge } from "@vencord/discord-types";
-import { Constants, FluxDispatcher, RestAPI, UserProfileStore, UserStore, useState } from "@webpack/common";
+import { Constants, FluxDispatcher, RestAPI, UserProfileStore, UserStore, useEffect, useState } from "@webpack/common";
 import { type ComponentType, type ReactNode } from "react";
 
 // LYING to the type checker here
@@ -46,12 +47,23 @@ const badges: Record<string, ProfileBadge> = {
 };
 
 const fetching = new Set<string>();
+const failedUsers = new Set<string>();
 const queue = new Queue(5);
+
+const settings = definePluginSettings({
+    autoResolve: {
+        type: OptionType.BOOLEAN,
+        description: "Automatically resolve unknown <@id> user mentions (e.g. in embeds) without needing to hover",
+        default: true
+    }
+});
 
 interface MentionProps {
     data: {
         userId?: string;
+        parsedUserId?: string;
         channelId?: string;
+        viewingChannelId?: string;
         content: any;
     };
     parse: (content: any, props: MentionProps["props"]) => ReactNode;
@@ -87,6 +99,8 @@ async function getUser(id: string) {
     );
 
     userObj = UserStore.getUser(id);
+    if (!userObj) return userObj;
+
     const fakeBadges: ProfileBadge[] = Object.entries(UserFlags)
         .filter(([_, flag]) => !isNaN(flag) && userObj.hasFlag(flag))
         .map(([key]) => badges[key.toLowerCase()])
@@ -106,16 +120,75 @@ async function getUser(id: string) {
     return userObj;
 }
 
-function MentionWrapper({ data, UserMention, RoleMention, parse, props }: MentionProps) {
-    const [userId, setUserId] = useState(data.userId);
+function extractUserIdFromContent(content: any): string | undefined {
+    if (typeof content === "string") {
+        return content.match(/<@!?(\d+)>/)?.[1];
+    }
+    if (Array.isArray(content)) {
+        for (const item of content) {
+            if (typeof item === "string") {
+                const match = item.match(/<@!?(\d+)>/)?.[1];
+                if (match) return match;
+            } else if (item && typeof item === "object") {
+                const match = extractUserIdFromContent(item.content ?? item.props?.children);
+                if (match) return match;
+            }
+        }
+    }
+    return undefined;
+}
 
-    // if userId is set it means the user is cached. Uncached users have userId set to undefined
-    if (userId)
+function queueUserFetch(id: string, onResolved: (resolvedId: string) => void) {
+    if (!id || fetching.has(id) || failedUsers.has(id)) return;
+    if (UserStore.getUser(id)) {
+        onResolved(id);
+        return;
+    }
+
+    fetching.add(id);
+    queue.unshift(() =>
+        getUser(id)
+            .then(() => {
+                fetching.delete(id);
+                onResolved(id);
+            })
+            .catch(e => {
+                fetching.delete(id);
+                if (e?.status === 429) {
+                    queue.unshift(() => sleep(e?.body?.retry_after ?? 1000).then(() => queueUserFetch(id, onResolved)));
+                } else if (e?.status === 404 || e?.status === 400 || e?.status === 403) {
+                    failedUsers.add(id);
+                }
+            })
+            .finally(() => sleep(300))
+    );
+}
+
+function MentionWrapper({ data, UserMention, RoleMention, parse, props }: MentionProps) {
+    const rawId = data.userId ?? data.parsedUserId ?? extractUserIdFromContent(data.content);
+    const [resolvedVersion, setResolvedVersion] = useState(0);
+    const cachedUser = rawId ? UserStore.getUser(rawId) : undefined;
+    const isResolved = Boolean(rawId && cachedUser);
+
+    useEffect(() => {
+        if (!settings.store.autoResolve || !rawId || cachedUser) return;
+        let cancelled = false;
+        queueUserFetch(rawId, () => {
+            if (!cancelled) setResolvedVersion(v => v + 1);
+        });
+        return () => { cancelled = true; };
+    }, [rawId, Boolean(cachedUser), resolvedVersion]);
+
+    // Render native UserMention once the user is present in UserStore
+    if (isResolved && rawId)
         return (
             <UserMention
                 className="mention"
-                userId={userId}
+                userId={rawId}
                 channelId={data.channelId}
+                viewingChannelId={data.viewingChannelId}
+                parsedUserId={data.parsedUserId ?? rawId}
+                content={parse(data.content, props)}
                 inlinePreview={props.noStyleAndInteraction}
                 props={props}
                 key={props.key}
@@ -134,38 +207,9 @@ function MentionWrapper({ data, UserMention, RoleMention, parse, props }: Mentio
         >
             <span
                 onMouseEnter={() => {
-                    const mention = children?.[0]?.props?.children;
-                    if (typeof mention !== "string") return;
-
-                    const id = mention.match(/<@!?(\d+)>/)?.[1];
+                    const id = rawId ?? extractUserIdFromContent(children?.[0]?.props?.children);
                     if (!id) return;
-
-                    if (fetching.has(id))
-                        return;
-
-                    if (UserStore.getUser(id))
-                        return setUserId(id);
-
-                    const fetch = () => {
-                        fetching.add(id);
-
-                        queue.unshift(() =>
-                            getUser(id)
-                                .then(() => {
-                                    setUserId(id);
-                                    fetching.delete(id);
-                                })
-                                .catch(e => {
-                                    if (e?.status === 429) {
-                                        queue.unshift(() => sleep(e?.body?.retry_after ?? 1000).then(fetch));
-                                        fetching.delete(id);
-                                    }
-                                })
-                                .finally(() => sleep(300))
-                        );
-                    };
-
-                    fetch();
+                    queueUserFetch(id, () => setResolvedVersion(v => v + 1));
                 }}
             >
                 {children}
@@ -176,10 +220,11 @@ function MentionWrapper({ data, UserMention, RoleMention, parse, props }: Mentio
 
 export default definePlugin({
     name: "ValidUser",
-    description: "Fix mentions for unknown users showing up as '@unknown-user' (hover over a mention to fix it)",
+    description: "Fix mentions for unknown users showing up as '@unknown-user' or '<@id>' (auto-resolves and works on hover)",
     tags: ["Chat", "Utility"],
     authors: [Devs.Ven, Devs.Dolfies],
     searchTerms: ["MentionCacheFix"],
+    settings,
 
     patches: [
         {
@@ -204,7 +249,7 @@ export default definePlugin({
         return (
             <ErrorBoundary noop>
                 <MentionWrapper
-                    key={"mention" + data.userId}
+                    key={props.key ?? ("mention" + (data.userId ?? data.parsedUserId ?? ""))}
                     RoleMention={RoleMention}
                     UserMention={UserMention}
                     data={data}
