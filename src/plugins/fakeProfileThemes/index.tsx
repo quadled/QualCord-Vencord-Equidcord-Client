@@ -215,7 +215,7 @@ export default definePlugin({
         },
         // 2026-03-wysiwyg-user-profile-editing
         {
-            find: '("UserProfileModalV2EditingPanel")',
+            find: "UserProfileModalV2EditingPanel",
             replacement: [
                 {
                     match: /disabled:\i\|\|\i\}\)/,

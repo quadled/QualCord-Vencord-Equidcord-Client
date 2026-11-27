@@ -155,9 +155,9 @@ export default definePlugin({
         },
         {
             // Exports the guildless server list item component used by the Quest button.
-            find: '="DOWNLOAD_APPS";function',
+            find: '="DOWNLOAD_APPS"',
             replacement: {
-                match: /(?<=\i\.\i\(\i,\{)(?=\i:\(\)=>\i.{0,30000}?let (\i)=function\(\i\)\{let\{ref:)/,
+                match: /(?<=\i\.\i\(\i,\{)(?=\i:\(\)=>\i.{0,1200}?let (\i)=function\(\i\)\{let\{ref:\i,\.\.\.\i\}=\i,\{[^}]*?lowerBadgeSize:)/,
                 replace: "GuildlessServerListItemComponent:()=>$1,"
             }
         },
@@ -457,12 +457,12 @@ export default definePlugin({
             replacement: [
                 {
                     // Subscribes each Quest tile to Questify's manual rerender trigger.
-                    match: /(?=return\(0,\i\.\i\)\("article",\{id:)/,
+                    match: /(?=return\(0,\i\.\i\)\(\i\.\i\.Provider,\{value:)/,
                     replace: "void $self.useQuestRerender();"
                 },
                 {
                     // Adds Questify tile classes and inline CSS variables.
-                    match: /(?<=className:)(\i\(\)\(\i\.\i,\i\))(?=,onMouseEnter)/,
+                    match: /(?<=className:)(\i\(\)\(\i\.\i,\i,.{1,40}?\))(?=,onMouseEnter)/,
                     replace: "$self.getQuestTileClasses($1,arguments[0].quest),style:$self.getQuestTileStyle(arguments[0].quest)"
                 },
                 {

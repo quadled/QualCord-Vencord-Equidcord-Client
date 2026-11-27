@@ -1418,9 +1418,9 @@ export default definePlugin({
             group: true,
             replacement: [
                 {
-                    // Replace the displayed DM name.
-                    match: /(?<=getMentionCount\(\i.id\)>0\),\i=)/,
-                    replace: "$self.getTypingMemberListProfilesReactionsVoiceNameText({...arguments[0],type:\"membersList\"})??"
+                    // Replace the displayed DM name without short-circuiting the channel-name React hook.
+                    match: /(?<=getMentionCount\(\i\.id\)>0\),)(\i)=(\(0,\i\.\i\)\(\i\))/,
+                    replace: "$1=(smynOrig=>$self.getTypingMemberListProfilesReactionsVoiceNameText({...arguments[0],type:\"membersList\"})??smynOrig)($2)"
                 },
                 {
                     // Keep fonts at rest and gate persistent effects behind the location setting.
@@ -1666,7 +1666,7 @@ export default definePlugin({
             find: "hasOtherSearchFiltersVisible",
             replacement: {
                 match: /(\i)=(\i\.\i\.useName\((\i),\i,(\i)\))/,
-                replace: '$1=$self.getTypingMemberListProfilesReactionsVoiceNameText({user:$4,guildId:$3,type:"searchAutocomplete"})??$2'
+                replace: '$1=(smynOrig=>$self.getTypingMemberListProfilesReactionsVoiceNameText({user:$4,guildId:$3,type:"searchAutocomplete"})??smynOrig)($2)'
             }
         },
         {
