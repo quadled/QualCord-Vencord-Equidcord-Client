@@ -28,14 +28,14 @@ const SMYNC = classNameFactory();
 const wrapEmojis = findByCodeLazy("lastIndex;return");
 
 function safeWrapEmojis(name: any): any {
-    if (!name || typeof name !== "string") return name ?? "";
+    const str = typeof name === "string" ? name : "";
     try {
         if (typeof wrapEmojis === "function") {
-            const res = wrapEmojis(name);
-            if (res != null && res !== "") return res;
+            const res = wrapEmojis(str);
+            if (res != null && res !== "" && (!Array.isArray(res) || res.length > 0)) return res;
         }
     } catch { }
-    return name;
+    return name ?? "";
 }
 
 interface SearchUserResult {

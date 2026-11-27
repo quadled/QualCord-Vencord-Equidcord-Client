@@ -94,8 +94,13 @@ export const useUsersDecorationsStore = proxyLazy(() => zustandCreate((set: any,
 } as UsersDecorationsState)));
 
 export function useUserDecorAvatarDecoration(user?: User): AvatarDecoration | null | undefined {
+    let initialAsset: string | null = null;
     try {
-        const [decorAvatarDecoration, setDecorAvatarDecoration] = useState<string | null>(user ? useUsersDecorationsStore.getState().getAsset(user.id) ?? null : null);
+        if (user) initialAsset = useUsersDecorationsStore.getState().getAsset(user.id) ?? null;
+    } catch { }
+
+    try {
+        const [decorAvatarDecoration, setDecorAvatarDecoration] = useState<string | null>(initialAsset);
 
         useEffect(() => {
             const destructor = (() => {
