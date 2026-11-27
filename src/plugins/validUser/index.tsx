@@ -239,7 +239,7 @@ export default definePlugin({
         {
             find: "unknownUserMentionPlaceholder:",
             replacement: {
-                match: /unknownUserMentionPlaceholder:/,
+                match: /unknownUserMentionPlaceholder:/g,
                 replace: "$&false&&"
             }
         }

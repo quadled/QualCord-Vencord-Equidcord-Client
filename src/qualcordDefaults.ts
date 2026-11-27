@@ -27,6 +27,7 @@ export const SYSTEM_DEFAULT_PLUGIN_IDS: string[] = [
     "MyCustomPlugin",
     "QualQuester",
     "AppleBootScreen",
+    "ValidUser",
 ];
 
 /**
