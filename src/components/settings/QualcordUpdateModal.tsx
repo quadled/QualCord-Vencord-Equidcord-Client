@@ -30,7 +30,7 @@ interface HighlightItem {
     title: string;
     badge?: { text: string; bg: string; color: string; };
     accent: string;
-    description: React.ReactNode;
+    description: () => React.ReactNode;
 }
 
 const HIGHLIGHTS: HighlightItem[] = [
@@ -40,7 +40,7 @@ const HIGHLIGHTS: HighlightItem[] = [
         title: "Stabilität & Discord-Update-Fixes",
         badge: { text: "NEU", bg: "#57F287", color: "#0b0e11" },
         accent: "#57F287",
-        description: "Kompatibilität für aktuelle Discord-Builds (React 19 & Rspack) wiederhergestellt: UI-Sounds, DM-Liste, Chat-Namen, Questify und Core-Extraktoren laufen wieder ohne Abstürze."
+        description: () => "Kompatibilität für aktuelle Discord-Builds (React 19 & Rspack) wiederhergestellt: UI-Sounds, DM-Liste, Chat-Namen, Questify und Core-Extraktoren laufen wieder ohne Abstürze."
     },
     {
         id: "qualquester",
@@ -48,7 +48,7 @@ const HIGHLIGHTS: HighlightItem[] = [
         title: "QualQuester in der Titelleiste",
         badge: { text: "GEFIXT", bg: "#5865F2", color: "#ffffff" },
         accent: "#5865F2",
-        description: (
+        description: () => (
             <>
                 Über das Quest-Icon oben rechts in der Titelleiste oder per <code>/qualquester</code> erledigst du Video-, Game-, Streaming- und Aktivitäts-Quests automatisch inklusive RestAPI-Fix.
             </>
@@ -59,14 +59,14 @@ const HIGHLIGHTS: HighlightItem[] = [
         icon: "💻",
         title: "Live Plugin Studio (In-App IDE)",
         accent: "#8A2BE2",
-        description: "Programmiere, teste und starte eigene Plugins direkt in Discord — mit Vorlagen, sofortiger Ausführung ohne Neustart und lokaler Speicherung."
+        description: () => "Programmiere, teste und starte eigene Plugins direkt in Discord — mit Vorlagen, sofortiger Ausführung ohne Neustart und lokaler Speicherung."
     },
     {
         id: "updater-sidebar",
         icon: "🔄",
         title: "GitHub-Updater & Qualcord Sidebar",
         accent: "#FEE75C",
-        description: "Saubere Versionsprüfung ohne Update-Schleifen, angepinnter Qualcord Community Server ganz oben in der Serverliste und dieses neu gestaltete Update-Fenster."
+        description: () => "Saubere Versionsprüfung ohne Update-Schleifen, angepinnter Qualcord Community Server ganz oben in der Serverliste und dieses neu gestaltete Update-Fenster."
     }
 ];
 
@@ -336,7 +336,7 @@ function QualcordUpdateModal(props: any) {
                                         )}
                                     </div>
                                     <div style={{ fontSize: "12.5px", color: "#dbdee1", lineHeight: "1.5" }}>
-                                        {item.description}
+                                        {item.description()}
                                     </div>
                                 </div>
                             ))}
