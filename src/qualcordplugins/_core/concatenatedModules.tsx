@@ -8,7 +8,7 @@ import { IconsDef } from "@qualcordplugins/iconViewer/types";
 import { Devs } from "@utils/constants";
 import definePlugin from "@utils/types";
 
-export let iconsModule: IconsDef;
+export let iconsModule: IconsDef = {} as IconsDef;
 
 export default definePlugin({
     name: "ConcatenatedModules",

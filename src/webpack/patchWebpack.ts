@@ -439,6 +439,11 @@ function runFactoryWithWrap(patchedFactory: PatchedModuleFactory, thisArg: unkno
     }
 
     let factoryReturn: unknown;
+    const shouldTrackLoaded = module != null && module.loaded === undefined;
+    if (shouldTrackLoaded) {
+        module.loaded = false;
+    }
+
     try {
         factoryReturn = patchedFactory.apply(thisArg, argArray);
     } catch (err) {
@@ -448,7 +453,15 @@ function runFactoryWithWrap(patchedFactory: PatchedModuleFactory, thisArg: unkno
         }
 
         logger.error("Error in patched module factory:\n", err);
-        return originalFactory.apply(thisArg, argArray);
+        const fallbackReturn = originalFactory.apply(thisArg, argArray);
+        if (shouldTrackLoaded) {
+            module.loaded = true;
+        }
+        return fallbackReturn;
+    }
+
+    if (shouldTrackLoaded) {
+        module.loaded = true;
     }
 
     exports = module.exports;

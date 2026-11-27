@@ -197,8 +197,8 @@ export default definePlugin({
             predicate: () => getQuestifySettings().disableQuestsEverything || getQuestifySettings().disableRelocationNotices,
             replacement: [
                 {
-                    match: /GLOBAL_DISCOVERY_TABS/g,
-                    replace: '$&.filter(tab=>tab!=="quests")'
+                    match: /(?<="GlobalDiscoverySidebar"\),\i=\i\.\i)(?=\.filter\()/,
+                    replace: '.filter(tab=>tab!=="quests")'
                 }
             ]
         },

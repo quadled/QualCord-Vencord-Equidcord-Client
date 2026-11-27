@@ -53,7 +53,7 @@ export default definePlugin({
         {
             find: "discarding speculative database",
             replacement: {
-                match: /await \i\(\i\)(?=;.{0,15}this\.databases)/,
+                match: /(?:await \i\(\i\)|await async function\(\)\{return null\}\(\))(?=;.{0,15}this\.databases)/,
                 replace: "$&.catch(()=>null)"
             }
         },
@@ -83,7 +83,7 @@ export default definePlugin({
         {
             find: "renderEmptyFavorite",
             replacement: {
-                match: /(?<=handleContextMenu.{0,150})(?=link:(\i)\.url)/,
+                match: /(?<=handleContextMenu.{0,400})(?=link:(\i)\.url)/,
                 replace: "...$1,"
             }
         }
