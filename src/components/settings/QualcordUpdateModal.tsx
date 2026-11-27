@@ -5,7 +5,7 @@
  */
 
 import { DataStore } from "@api/index";
-import { Modal, openModal, React, useEffect, useState } from "@webpack/common";
+import { Modal, openModal, React, useEffect, useMemo, useState } from "@webpack/common";
 
 import { QUALCORD_LOGO } from "../../qualcordLogo";
 import { QUALCORD_BUILD, QUALCORD_VERSION } from "../../qualcordVersion";
@@ -16,10 +16,59 @@ const DISCORD_INVITE = "https://discord.gg/Pk3dVqS5Hn";
 
 interface CommitInfo {
     hash: string;
+    fullHash: string;
     author: string;
     message: string;
+    details?: string;
     date: string;
+    url: string;
 }
+
+interface HighlightItem {
+    id: string;
+    icon: string;
+    title: string;
+    badge?: { text: string; bg: string; color: string; };
+    accent: string;
+    description: React.ReactNode;
+}
+
+const HIGHLIGHTS: HighlightItem[] = [
+    {
+        id: "discord-update-fixes",
+        icon: "🛠️",
+        title: "Stabilität & Discord-Update-Fixes",
+        badge: { text: "NEU", bg: "#57F287", color: "#0b0e11" },
+        accent: "#57F287",
+        description: "Kompatibilität für aktuelle Discord-Builds (React 19 & Rspack) wiederhergestellt: UI-Sounds, DM-Liste, Chat-Namen, Questify und Core-Extraktoren laufen wieder ohne Abstürze."
+    },
+    {
+        id: "qualquester",
+        icon: "⚡",
+        title: "QualQuester in der Titelleiste",
+        badge: { text: "GEFIXT", bg: "#5865F2", color: "#ffffff" },
+        accent: "#5865F2",
+        description: (
+            <>
+                Über das Quest-Icon oben rechts in der Titelleiste oder per <code>/qualquester</code> erledigst du Video-, Game-, Streaming- und Aktivitäts-Quests automatisch inklusive RestAPI-Fix.
+            </>
+        )
+    },
+    {
+        id: "live-studio",
+        icon: "💻",
+        title: "Live Plugin Studio (In-App IDE)",
+        accent: "#8A2BE2",
+        description: "Programmiere, teste und starte eigene Plugins direkt in Discord — mit Vorlagen, sofortiger Ausführung ohne Neustart und lokaler Speicherung."
+    },
+    {
+        id: "updater-sidebar",
+        icon: "🔄",
+        title: "GitHub-Updater & Qualcord Sidebar",
+        accent: "#FEE75C",
+        description: "Saubere Versionsprüfung ohne Update-Schleifen, angepinnter Qualcord Community Server ganz oben in der Serverliste und dieses neu gestaltete Update-Fenster."
+    }
+];
 
 export function openQualcordUpdateModal() {
     openModal(modalProps => <QualcordUpdateModal {...modalProps} />);
@@ -58,84 +107,140 @@ function QualcordUpdateModal(props: any) {
     const [activeTab, setActiveTab] = useState<"features" | "commits">("features");
     const [commits, setCommits] = useState<CommitInfo[]>([]);
     const [commitsLoading, setCommitsLoading] = useState(false);
+    const [commitsError, setCommitsError] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+
+    const loadCommits = (force = false) => {
+        if (commitsLoading || (!force && commits.length > 0)) return;
+        setCommitsLoading(true);
+        setCommitsError(false);
+
+        fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=20`, {
+            headers: {
+                Accept: "application/vnd.github+json",
+                "User-Agent": "QualcordClient/1.0"
+            }
+        })
+            .then(res => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            })
+            .then(data => {
+                if (!Array.isArray(data)) throw new Error("Invalid response");
+                const parsed: CommitInfo[] = data.map((c: any) => {
+                    const lines = String(c.commit?.message || "Update").split("\n").map(l => l.trim()).filter(Boolean);
+                    const fullHash = c.sha || "";
+                    return {
+                        hash: fullHash.slice(0, 7),
+                        fullHash,
+                        author: c.commit?.author?.name || c.author?.login || "Qualcord Dev",
+                        message: lines[0] || "Update",
+                        details: lines.slice(1).join(" · "),
+                        date: c.commit?.author?.date
+                            ? new Date(c.commit.author.date).toLocaleDateString("de-DE", {
+                                day: "2-digit",
+                                month: "2-digit",
+                                year: "numeric"
+                            })
+                            : "",
+                        url: c.html_url || `https://github.com/${GITHUB_REPO}/commit/${fullHash}`
+                    };
+                });
+                setCommits(parsed);
+            })
+            .catch(() => setCommitsError(true))
+            .finally(() => setCommitsLoading(false));
+    };
 
     useEffect(() => {
-        if (activeTab === "commits" && commits.length === 0 && !commitsLoading) {
-            setCommitsLoading(true);
-            fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=10`, {
-                headers: {
-                    Accept: "application/vnd.github+json",
-                    "User-Agent": "QualcordClient/1.0"
-                }
-            })
-                .then(res => res.json())
-                .then(data => {
-                    if (Array.isArray(data)) {
-                        const parsed: CommitInfo[] = data.map((c: any) => ({
-                            hash: (c.sha || "").slice(0, 7),
-                            author: c.commit?.author?.name || c.author?.login || "Qualcord Dev",
-                            message: (c.commit?.message || "").split("\n")[0] || "Update",
-                            date: c.commit?.author?.date ? new Date(c.commit.author.date).toLocaleDateString() : ""
-                        }));
-                        setCommits(parsed);
-                    }
-                })
-                .catch(() => {})
-                .finally(() => setCommitsLoading(false));
+        if (activeTab === "commits") {
+            loadCommits();
         }
     }, [activeTab]);
+
+    const filteredCommits = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return commits;
+        return commits.filter(c =>
+            c.message.toLowerCase().includes(q)
+            || (c.details && c.details.toLowerCase().includes(q))
+            || c.author.toLowerCase().includes(q)
+            || c.hash.toLowerCase().includes(q)
+        );
+    }, [commits, searchQuery]);
 
     return (
         <Modal
             {...props}
-            size="large"
+            size="md"
             title={
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                     <img
                         src={QUALCORD_LOGO}
                         alt="Qualcord"
-                        width={34}
-                        height={34}
+                        width={36}
+                        height={36}
                         style={{
                             borderRadius: "50%",
-                            boxShadow: "0 0 14px rgba(138, 43, 226, 0.8)",
-                            border: "2px solid #8A2BE2"
+                            boxShadow: "0 0 14px rgba(138, 43, 226, 0.7)",
+                            border: "2px solid #8A2BE2",
+                            flexShrink: 0
                         }}
                     />
-                    <div>
-                        <div style={{ fontWeight: 800, fontSize: "17px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px" }}>
-                            <span>Qualcord Update</span>
+                    <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 800, fontSize: "16px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                            <span>Qualcord Update-Log</span>
                             <span
                                 style={{
                                     background: "linear-gradient(135deg, #5865F2, #8A2BE2)",
                                     color: "#ffffff",
-                                    padding: "2px 8px",
-                                    borderRadius: "12px",
+                                    padding: "2px 9px",
+                                    borderRadius: "999px",
                                     fontSize: "11px",
-                                    fontWeight: 700
+                                    fontWeight: 700,
+                                    letterSpacing: "0.2px"
                                 }}
                             >
-                                v{QUALCORD_VERSION} (Build {QUALCORD_BUILD})
+                                v{QUALCORD_VERSION} · Build {QUALCORD_BUILD}
                             </span>
                         </div>
-                        <div style={{ fontSize: "12px", color: "#a5b4fc", marginTop: "2px" }}>
-                            Update erfolgreich installiert! Das ist neu in dieser Version:
+                        <div style={{ fontSize: "12px", color: "#b5bac1", marginTop: "3px" }}>
+                            Erfolgreich installiert — Änderungen & Updates im Überblick
                         </div>
                     </div>
                 </div>
             }
         >
-            <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: "16px", maxHeight: "560px", overflowY: "auto" }}>
-                {/* Tab Switcher */}
-                <div style={{ display: "flex", gap: "8px", borderBottom: "1px solid rgba(255, 255, 255, 0.08)", paddingBottom: "12px" }}>
+            <div
+                style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    height: "min(66vh, 540px)",
+                    minHeight: "420px",
+                    padding: "4px 6px 6px"
+                }}
+            >
+                {/* Fixed Tab Switcher */}
+                <div
+                    style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        paddingBottom: "12px",
+                        borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+                        flexShrink: 0
+                    }}
+                >
                     <button
+                        type="button"
                         onClick={() => setActiveTab("features")}
                         style={{
-                            background: activeTab === "features" ? "rgba(88, 101, 242, 0.25)" : "transparent",
-                            border: activeTab === "features" ? "1px solid #5865F2" : "1px solid transparent",
-                            color: activeTab === "features" ? "#ffffff" : "#949ba4",
-                            padding: "6px 14px",
-                            borderRadius: "6px",
+                            flex: 1,
+                            background: activeTab === "features" ? "rgba(88, 101, 242, 0.24)" : "rgba(255, 255, 255, 0.03)",
+                            border: activeTab === "features" ? "1px solid #5865F2" : "1px solid rgba(255, 255, 255, 0.08)",
+                            color: activeTab === "features" ? "#ffffff" : "#b5bac1",
+                            padding: "8px 12px",
+                            borderRadius: "8px",
                             fontWeight: 700,
                             fontSize: "12.5px",
                             cursor: "pointer",
@@ -145,193 +250,260 @@ function QualcordUpdateModal(props: any) {
                         ⚡ Highlights & Features
                     </button>
                     <button
+                        type="button"
                         onClick={() => setActiveTab("commits")}
                         style={{
-                            background: activeTab === "commits" ? "rgba(88, 101, 242, 0.25)" : "transparent",
-                            border: activeTab === "commits" ? "1px solid #5865F2" : "1px solid transparent",
-                            color: activeTab === "commits" ? "#ffffff" : "#949ba4",
-                            padding: "6px 14px",
-                            borderRadius: "6px",
+                            flex: 1,
+                            background: activeTab === "commits" ? "rgba(88, 101, 242, 0.24)" : "rgba(255, 255, 255, 0.03)",
+                            border: activeTab === "commits" ? "1px solid #5865F2" : "1px solid rgba(255, 255, 255, 0.08)",
+                            color: activeTab === "commits" ? "#ffffff" : "#b5bac1",
+                            padding: "8px 12px",
+                            borderRadius: "8px",
                             fontWeight: 700,
                             fontSize: "12.5px",
                             cursor: "pointer",
-                            transition: "all 0.15s ease"
+                            transition: "all 0.15s ease",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "6px"
                         }}
                     >
-                        📋 GitHub Changelog
+                        <span>📋 GitHub Changelog</span>
+                        {commits.length > 0 && (
+                            <span
+                                style={{
+                                    background: "rgba(255, 255, 255, 0.12)",
+                                    color: "#f2f3f5",
+                                    fontSize: "10.5px",
+                                    padding: "1px 6px",
+                                    borderRadius: "999px",
+                                    fontWeight: 700
+                                }}
+                            >
+                                {commits.length}
+                            </span>
+                        )}
                     </button>
                 </div>
 
-                {/* Features Tab */}
-                {activeTab === "features" && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                        {/* Feature 1: QualQuester */}
-                        <div
-                            style={{
-                                background: "rgba(255, 255, 255, 0.03)",
-                                border: "1px solid rgba(255, 255, 255, 0.08)",
-                                borderLeft: "4px solid #5865F2",
-                                borderRadius: "8px",
-                                padding: "14px 16px",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "6px"
-                            }}
-                        >
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                                <div style={{ fontWeight: 800, fontSize: "14px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px" }}>
-                                    <span>⚡ QualQuester in der Titelleiste</span>
-                                    <span style={{ background: "#5865F2", color: "#fff", fontSize: "10px", padding: "1px 6px", borderRadius: "8px" }}>NEU</span>
-                                </div>
-                            </div>
-                            <div style={{ fontSize: "12.5px", color: "#dbdee1", lineHeight: "1.45" }}>
-                                Oben rechts in der Discord-Titelleiste (neben der Hilfe) findest du jetzt das neue Quest-Icon. Ein Klick startet den automatischen Quest-Completer QualQuester, der Video-, Game-, Streaming- und Aktivitäts-Quests automatisch erledigt und Belohnungen abholt! Funktioniert auch via Chat-Befehl <code>/qualquester</code>.
-                            </div>
-                        </div>
-
-                        {/* Feature 2: Live Plugin Studio */}
-                        <div
-                            style={{
-                                background: "rgba(255, 255, 255, 0.03)",
-                                border: "1px solid rgba(255, 255, 255, 0.08)",
-                                borderLeft: "4px solid #8A2BE2",
-                                borderRadius: "8px",
-                                padding: "14px 16px",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "6px"
-                            }}
-                        >
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                                <div style={{ fontWeight: 800, fontSize: "14px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px" }}>
-                                    <span>💻 Live Plugin Studio (In-App IDE)</span>
-                                </div>
-                            </div>
-                            <div style={{ fontSize: "12.5px", color: "#dbdee1", lineHeight: "1.45" }}>
-                                Programmiere und teste eigene Discord-Plugins live in der App! Mit vorgefertigten Vorlagen (Slash-Commands, Toasts, Chatbar-Buttons), sofortiger Ausführung ohne Neustart und dauerhafter lokaler Speicherung.
-                            </div>
-                        </div>
-
-                        {/* Feature 3: Smarter GitHub Updater */}
-                        <div
-                            style={{
-                                background: "rgba(255, 255, 255, 0.03)",
-                                border: "1px solid rgba(255, 255, 255, 0.08)",
-                                borderLeft: "4px solid #57F287",
-                                borderRadius: "8px",
-                                padding: "14px 16px",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "6px"
-                            }}
-                        >
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                                <div style={{ fontWeight: 800, fontSize: "14px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px" }}>
-                                    <span>🔄 Intelligenter GitHub-Auto-Updater</span>
-                                    <span style={{ background: "#57F287", color: "#000", fontSize: "10px", padding: "1px 6px", borderRadius: "8px", fontWeight: 700 }}>GEFIXT</span>
-                                </div>
-                            </div>
-                            <div style={{ fontSize: "12.5px", color: "#dbdee1", lineHeight: "1.45" }}>
-                                Der Updater ist direkt mit deinem GitHub-Repository synchronisiert. Updates prüfen jetzt saubere Versionsnummern (keine Update-Schleifen mehr!), unterstützen stille automatische Git-Installationen und verfügen über einen robusten HTTP-Fallback.
-                            </div>
-                        </div>
-
-                        {/* Feature 4: Server Pinning & Sidebar */}
-                        <div
-                            style={{
-                                background: "rgba(255, 255, 255, 0.03)",
-                                border: "1px solid rgba(255, 255, 255, 0.08)",
-                                borderLeft: "4px solid #FEE75C",
-                                borderRadius: "8px",
-                                padding: "14px 16px",
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "6px"
-                            }}
-                        >
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                                <div style={{ fontWeight: 800, fontSize: "14px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px" }}>
-                                    <span>📌 Qualcord Community Server & Optimierte Sidebar</span>
-                                </div>
-                            </div>
-                            <div style={{ fontSize: "12.5px", color: "#dbdee1", lineHeight: "1.45" }}>
-                                Der offizielle Qualcord-Server ist unverschiebbar an oberster Stelle deiner Serverliste verankert. Zudem befinden sich die Qualcord-Einstellungen und Plugins standardmäßig ganz oben in deinen Discord-Optionen.
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Commits Tab */}
-                {activeTab === "commits" && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                        {commitsLoading ? (
-                            <div style={{ textAlign: "center", padding: "30px", color: "#949ba4", fontSize: "13px" }}>
-                                Lade Changelog von GitHub...
-                            </div>
-                        ) : commits.length === 0 ? (
-                            <div style={{ textAlign: "center", padding: "30px", color: "#949ba4", fontSize: "13px" }}>
-                                Changelog konnte nicht geladen werden. Siehe GitHub Repository.
-                            </div>
-                        ) : (
-                            commits.map((c, i) => (
+                {/* Scrollable Body */}
+                <div
+                    style={{
+                        flex: 1,
+                        minHeight: 0,
+                        overflowY: "auto",
+                        padding: "14px 4px 10px 0",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "10px"
+                    }}
+                >
+                    {activeTab === "features" && (
+                        <>
+                            {HIGHLIGHTS.map(item => (
                                 <div
-                                    key={c.hash + i}
+                                    key={item.id}
                                     style={{
-                                        background: "rgba(255, 255, 255, 0.03)",
-                                        border: "1px solid rgba(255, 255, 255, 0.07)",
-                                        borderRadius: "6px",
-                                        padding: "10px 14px",
+                                        background: "rgba(255, 255, 255, 0.035)",
+                                        border: "1px solid rgba(255, 255, 255, 0.08)",
+                                        borderLeft: `4px solid ${item.accent}`,
+                                        borderRadius: "10px",
+                                        padding: "13px 15px",
                                         display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "space-between",
-                                        gap: "12px"
+                                        flexDirection: "column",
+                                        gap: "6px"
                                     }}
                                 >
-                                    <div style={{ display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 }}>
-                                        <div style={{ fontSize: "13px", fontWeight: 600, color: "#f2f3f5", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                            {c.message}
+                                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                                        <div style={{ fontWeight: 800, fontSize: "13.5px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px" }}>
+                                            <span>{item.icon} {item.title}</span>
                                         </div>
-                                        <div style={{ fontSize: "11px", color: "#949ba4" }}>
-                                            {c.author} {c.date && `• ${c.date}`}
-                                        </div>
+                                        {item.badge && (
+                                            <span
+                                                style={{
+                                                    background: item.badge.bg,
+                                                    color: item.badge.color,
+                                                    fontSize: "10px",
+                                                    padding: "2px 7px",
+                                                    borderRadius: "999px",
+                                                    fontWeight: 800,
+                                                    flexShrink: 0
+                                                }}
+                                            >
+                                                {item.badge.text}
+                                            </span>
+                                        )}
                                     </div>
-                                    <code
+                                    <div style={{ fontSize: "12.5px", color: "#dbdee1", lineHeight: "1.5" }}>
+                                        {item.description}
+                                    </div>
+                                </div>
+                            ))}
+                        </>
+                    )}
+
+                    {activeTab === "commits" && (
+                        <>
+                            {/* Search + Refresh Bar */}
+                            <div style={{ display: "flex", gap: "8px", marginBottom: "2px" }}>
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={e => setSearchQuery(e.target.value)}
+                                    placeholder="Commits durchsuchen (Titel, Hash, Autor)..."
+                                    style={{
+                                        flex: 1,
+                                        background: "rgba(0, 0, 0, 0.28)",
+                                        border: "1px solid rgba(255, 255, 255, 0.1)",
+                                        borderRadius: "8px",
+                                        padding: "7px 11px",
+                                        color: "#f2f3f5",
+                                        fontSize: "12.5px",
+                                        outline: "none"
+                                    }}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => loadCommits(true)}
+                                    disabled={commitsLoading}
+                                    title="Changelog neu laden"
+                                    style={{
+                                        background: "rgba(255, 255, 255, 0.06)",
+                                        border: "1px solid rgba(255, 255, 255, 0.1)",
+                                        color: "#f2f3f5",
+                                        borderRadius: "8px",
+                                        padding: "7px 11px",
+                                        fontSize: "12px",
+                                        fontWeight: 600,
+                                        cursor: commitsLoading ? "wait" : "pointer",
+                                        opacity: commitsLoading ? 0.6 : 1,
+                                        flexShrink: 0
+                                    }}
+                                >
+                                    🔄
+                                </button>
+                            </div>
+
+                            {commitsLoading ? (
+                                <div style={{ textAlign: "center", padding: "48px 16px", color: "#949ba4", fontSize: "13px" }}>
+                                    Lade aktuelle Commits von GitHub...
+                                </div>
+                            ) : commitsError ? (
+                                <div
+                                    style={{
+                                        textAlign: "center",
+                                        padding: "32px 16px",
+                                        color: "#f38ba8",
+                                        fontSize: "13px",
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        alignItems: "center",
+                                        gap: "10px"
+                                    }}
+                                >
+                                    <span>GitHub Changelog konnte gerade nicht geladen werden.</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => loadCommits(true)}
                                         style={{
-                                            background: "rgba(88, 101, 242, 0.2)",
-                                            color: "#a5b4fc",
-                                            padding: "3px 8px",
-                                            borderRadius: "4px",
-                                            fontSize: "11px",
-                                            fontFamily: "Consolas, monospace"
+                                            background: "rgba(88, 101, 242, 0.25)",
+                                            border: "1px solid #5865F2",
+                                            color: "#ffffff",
+                                            borderRadius: "6px",
+                                            padding: "6px 14px",
+                                            fontSize: "12px",
+                                            fontWeight: 700,
+                                            cursor: "pointer"
                                         }}
                                     >
-                                        {c.hash}
-                                    </code>
+                                        Erneut versuchen
+                                    </button>
                                 </div>
-                            ))
-                        )}
-                    </div>
-                )}
+                            ) : filteredCommits.length === 0 ? (
+                                <div style={{ textAlign: "center", padding: "40px 16px", color: "#949ba4", fontSize: "13px" }}>
+                                    Keine passenden Commits gefunden.
+                                </div>
+                            ) : (
+                                filteredCommits.map((c, i) => (
+                                    <a
+                                        key={c.fullHash || c.hash + i}
+                                        href={c.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        style={{
+                                            background: "rgba(255, 255, 255, 0.035)",
+                                            border: "1px solid rgba(255, 255, 255, 0.08)",
+                                            borderRadius: "8px",
+                                            padding: "11px 13px",
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            gap: "6px",
+                                            textDecoration: "none",
+                                            transition: "border-color 0.15s ease"
+                                        }}
+                                    >
+                                        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "10px" }}>
+                                            <div
+                                                style={{
+                                                    fontSize: "13px",
+                                                    fontWeight: 600,
+                                                    color: "#f2f3f5",
+                                                    lineHeight: "1.4",
+                                                    wordBreak: "break-word"
+                                                }}
+                                            >
+                                                {c.message}
+                                            </div>
+                                            <code
+                                                style={{
+                                                    background: "rgba(88, 101, 242, 0.22)",
+                                                    color: "#a5b4fc",
+                                                    padding: "2px 7px",
+                                                    borderRadius: "5px",
+                                                    fontSize: "11px",
+                                                    fontFamily: "Consolas, monospace",
+                                                    flexShrink: 0
+                                                }}
+                                            >
+                                                {c.hash}
+                                            </code>
+                                        </div>
+                                        {c.details && (
+                                            <div style={{ fontSize: "11.5px", color: "#b5bac1", lineHeight: "1.35" }}>
+                                                {c.details}
+                                            </div>
+                                        )}
+                                        <div style={{ fontSize: "11px", color: "#949ba4" }}>
+                                            {c.author}{c.date ? ` • ${c.date}` : ""}
+                                        </div>
+                                    </a>
+                                ))
+                            )}
+                        </>
+                    )}
+                </div>
 
-                {/* Footer Actions */}
+                {/* Fixed Footer */}
                 <div
                     style={{
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
+                        gap: "10px",
                         paddingTop: "12px",
                         borderTop: "1px solid rgba(255, 255, 255, 0.08)",
-                        marginTop: "4px"
+                        flexShrink: 0
                     }}
                 >
-                    <div style={{ display: "flex", gap: "12px" }}>
+                    <div style={{ display: "flex", gap: "14px", alignItems: "center" }}>
                         <a
                             href={DISCORD_INVITE}
                             target="_blank"
                             rel="noreferrer"
                             style={{
                                 fontSize: "12px",
-                                color: "#5865F2",
+                                color: "#8ea1e1",
                                 textDecoration: "none",
                                 fontWeight: 600,
                                 display: "flex",
@@ -339,7 +511,7 @@ function QualcordUpdateModal(props: any) {
                                 gap: "4px"
                             }}
                         >
-                            💬 Discord Server
+                            💬 Discord
                         </a>
                         <a
                             href={`https://github.com/${GITHUB_REPO}`}
@@ -359,20 +531,21 @@ function QualcordUpdateModal(props: any) {
                         </a>
                     </div>
                     <button
+                        type="button"
                         onClick={props.onClose}
                         style={{
                             background: "linear-gradient(135deg, #5865F2, #8A2BE2)",
                             color: "#ffffff",
                             border: "none",
-                            borderRadius: "6px",
-                            padding: "8px 22px",
+                            borderRadius: "8px",
+                            padding: "8px 20px",
                             fontWeight: 700,
                             fontSize: "13px",
                             cursor: "pointer",
-                            boxShadow: "0 2px 10px rgba(88, 101, 242, 0.4)"
+                            boxShadow: "0 2px 10px rgba(88, 101, 242, 0.35)"
                         }}
                     >
-                        Alles klar, los geht's! 🚀
+                        Schließen
                     </button>
                 </div>
             </div>
