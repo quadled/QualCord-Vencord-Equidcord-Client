@@ -469,6 +469,7 @@ function addCustomNameResults(
 
 function getTypingMemberListProfilesReactionsVoiceName(
     props: memberListProfileReactionProps,
+    forceHookless = false,
 ): [string | null, JSX.Element | null, string | null] {
     const { user, type } = props;
     // props.guildId for member list & preview profile, props.tags.props.displayProfile.guildId
@@ -476,12 +477,12 @@ function getTypingMemberListProfilesReactionsVoiceName(
     const guildId = props.guildId || props.tags?.props?.displayProfile?.guildId || null;
     const member = guildId && user ? GuildMemberStore.getMember(guildId, user.id) : null;
     const author = user && member ? { ...user, ...member } : user || member || null;
-    const shouldHookless = ["typingIndicator", "reactionsTooltip", "profilesTooltip", "searchAutocompleteDropdown"].includes(type);
+    const shouldHookless = forceHookless || ["typingIndicator", "reactionsTooltip", "profilesTooltip", "searchAutocompleteDropdown"].includes(type);
     return renderUsername(author, null, null, type, "", shouldHookless, !!guildId, undefined, undefined, props.isHovered);
 }
 
-function getTypingMemberListProfilesReactionsVoiceNameText(props: memberListProfileReactionProps): string | null {
-    return getTypingMemberListProfilesReactionsVoiceName(props)[2];
+function getTypingMemberListProfilesReactionsVoiceNameText(props: memberListProfileReactionProps, forceHookless = false): string | null {
+    return getTypingMemberListProfilesReactionsVoiceName(props, forceHookless)[2];
 }
 
 function getTypingMemberListProfilesReactionsVoiceNameElement(props: memberListProfileReactionProps): JSX.Element | null {
@@ -514,8 +515,8 @@ function getActiveNowNameElement({ user, guildId, isHovered }: activeNowNameProp
         : name;
 }
 
-function getMessageName(props: messageProps): [string | null, JSX.Element | null, string | null] {
-    const { hideDefaultAtSign, replies } = settings.use(["hideDefaultAtSign", "replies"]);
+function getMessageName(props: messageProps, hookless = false): [string | null, JSX.Element | null, string | null] {
+    const { hideDefaultAtSign, replies } = hookless ? settings.store : settings.use(["hideDefaultAtSign", "replies"]);
     const { message, userOverride, isRepliedMessage, withMentionPrefix } = props;
     const isWebhook = !!message?.webhookId && !message?.interaction;
     const channel = message ? ChannelStore.getChannel(message.channel_id) || null : null;
@@ -524,7 +525,15 @@ function getMessageName(props: messageProps): [string | null, JSX.Element | null
     const member = isWebhook ? null : (target && channel ? (GuildMemberStore?.getMember?.(channel.guild_id, target.id) ?? (message as any)?.member ?? (props as any)?.member ?? null) : null);
     const author = user && member ? { ...user, ...member } : user || member || target || null;
     const mentionSymbol = hideDefaultAtSign && (!isRepliedMessage || replies) ? "" : withMentionPrefix ? "@" : "";
-    return renderUsername(author, channel?.id || null, message?.id || null, isRepliedMessage ? "replies" : "messages", mentionSymbol, false, !!channel?.guild_id, props.colorString, props.colorStrings);
+    return renderUsername(author, channel?.id || null, message?.id || null, isRepliedMessage ? "replies" : "messages", mentionSymbol, hookless, !!channel?.guild_id, props.colorString, props.colorStrings);
+}
+
+function MessageNameElement({ props, fallback }: { props: messageProps; fallback: any; }) {
+    return getMessageName(props)[1] ?? fallback;
+}
+
+function renderMessageNameElement(props: messageProps, fallback: any): JSX.Element {
+    return <MessageNameElement props={props} fallback={fallback} />;
 }
 
 function getMessageNameElement(props: messageProps): JSX.Element | null {
@@ -532,7 +541,7 @@ function getMessageNameElement(props: messageProps): JSX.Element | null {
 }
 
 function getMessageNameText(props: messageProps): string | null {
-    return getMessageName(props)[0];
+    return getMessageName(props, true)[0];
 }
 
 function getMentionNameElement(props: mentionProps): JSX.Element | null {
@@ -1393,9 +1402,9 @@ export default definePlugin({
             group: true,
             replacement: [
                 {
-                    // Replace names in messages and replies.
+                    // Replace names in messages and replies inside an isolated component so host hook counts never shift.
                     match: /(?<=colorString:(\i),colorStrings:(\i).{0,900}?)style:.{0,120}?,(onClick:\i,onContextMenu:\i,children:)(.{0,250}?),"data-text":(\i\+\i)/,
-                    replace: "$3$self.getMessageNameElement({...arguments[0],colorString:$1,colorStrings:$2})??($4),\"data-text\":$self.getMessageNameText(arguments[0])??($5)"
+                    replace: "$3$self.renderMessageNameElement({...arguments[0],colorString:$1,colorStrings:$2},$4),\"data-text\":$self.getMessageNameText(arguments[0])??($5)"
                 },
                 {
                     // Expose the message object to SMYN's message-hover patch.
@@ -1516,7 +1525,7 @@ export default definePlugin({
             find: "channel.isSystemDM(),",
             replacement: {
                 match: /(?<=(\i\.\i\.getUser).{650,750}length>0,\i=\i&&null!=\i&&!\i,)(\i=)(.{0,125}?"aria-label":)(\i.\i.getName\(\i\).{0,1700}?text:)(?=\i,position)/,
-                replace: "smynName=arguments[0].channel.recipients.length===1?$self.getTypingMemberListProfilesReactionsVoiceNameText({user:$1(arguments[0].channel.recipients[0]),type:\"profilesPopout\"})??null:null,$2smynName??$3smynName??$4smynName??"
+                replace: "smynName=arguments[0].channel.recipients.length===1?$self.getTypingMemberListProfilesReactionsVoiceNameText({user:$1(arguments[0].channel.recipients[0]),type:\"profilesPopout\"},true)??null:null,$2smynName??$3smynName??$4smynName??"
             },
         },
         {
@@ -1682,7 +1691,7 @@ export default definePlugin({
             find: "#{intl::COMMANDS_OPTIONAL_COUNT}",
             replacement: {
                 match: /(\i\?\?\i\?\?\i\.\i\.getName\(\i\))/,
-                replace: '$self.getTypingMemberListProfilesReactionsVoiceNameText({user:this.props.user,guildId:this.props.guildId,type:"searchAutocomplete"})??$1'
+                replace: '$self.getTypingMemberListProfilesReactionsVoiceNameText({user:this.props.user,guildId:this.props.guildId,type:"searchAutocomplete"},true)??$1'
             }
         }
     ],
@@ -1728,6 +1737,8 @@ export default definePlugin({
     getMessageName,
     getMessageNameText,
     getMessageNameElement,
+    renderMessageNameElement,
+    MessageNameElement,
     getMentionNameElement,
     getActiveNowNameElement,
     getDisplayNameEffectClassName,
