@@ -148,6 +148,7 @@ let syncInFlight = false;
 const listeners = new Set<() => void>();
 const activeTalkStarts = new Map<string, number>();
 const serverSyncedIds = new Set<string>();
+const seededToServerIds = new Set<string>();
 
 function notifyListeners() {
     for (const listener of listeners) {
@@ -274,12 +275,62 @@ async function fetchFlamesFromServer(force = false) {
             serverSyncedIds.add(id);
         }
 
+        // Upload local flames that do not exist on the Webspace yet (e.g. from before switching server)
+        for (const [localId, localRec] of Object.entries(flamesCache)) {
+            if (seenFromServer.has(localId) || serverSyncedIds.has(localId) || seededToServerIds.has(localId)) continue;
+            if (!evaluateFlame(localId)) continue;
+            seededToServerIds.add(localId);
+            void seedLocalFlameToServer(localId, localRec);
+        }
+
         if (changed) {
             notifyListeners();
             scheduleSave();
         }
     } finally {
         syncInFlight = false;
+    }
+}
+
+async function seedLocalFlameToServer(targetId: string, rec: FlameRecord) {
+    const me = UserStore?.getCurrentUser?.();
+    if (!me?.id || !getServerBaseUrl()) return;
+
+    const today = getDayKey();
+    const bothToday = rec.meTodayDay === today && rec.themTodayDay === today;
+    const who: "me" | "them" | "both" = bothToday
+        ? "both"
+        : rec.meTodayDay === today
+            ? "me"
+            : rec.themTodayDay === today
+                ? "them"
+                : "both";
+    const day = (rec.meTodayDay === today || rec.themTodayDay === today)
+        ? today
+        : (rec.lastCompletedDay ?? today);
+
+    const target = UserStore?.getUser?.(targetId);
+    const res = await serverRequest("/api/flames.php", "POST", {
+        action: "seed",
+        userId: me.id,
+        targetId,
+        userName: me.globalName || me.username || "",
+        targetName: target?.globalName || target?.username || "",
+        who,
+        source: rec.lastSource,
+        day,
+        streak: rec.streak,
+        lastCompletedDay: rec.lastCompletedDay,
+        meTodayDay: rec.meTodayDay,
+        themTodayDay: rec.themTodayDay,
+        requireBothSides: settings.store.mutualFlames
+    });
+
+    if (res?.ok && res.data?.ok && res.data.flame) {
+        serverSyncedIds.add(targetId);
+        if (typeof res.data.rev === "string" && res.data.rev) {
+            lastServerRev = res.data.rev;
+        }
     }
 }
 
@@ -826,8 +877,8 @@ export default definePlugin({
     flux: {
         async CONNECTION_OPEN() {
             await ensureCacheLoaded();
-            await fetchFlamesFromServer(true);
             bootstrapFromCachedHistory();
+            await fetchFlamesFromServer(true);
             scanCurrentVoiceTalk();
         },
         CHANNEL_SELECT() {
@@ -866,8 +917,8 @@ export default definePlugin({
 
     async start() {
         await ensureCacheLoaded();
-        await fetchFlamesFromServer(true);
         bootstrapFromCachedHistory();
+        await fetchFlamesFromServer(true);
         scanCurrentVoiceTalk();
 
         WindowStore?.addChangeListener?.(this.onWindowFocusChange);

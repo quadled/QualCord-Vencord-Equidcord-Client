@@ -72,11 +72,41 @@ if ($method === 'POST') {
     $targetName = is_string($body['targetName'] ?? null) ? mb_substr(trim($body['targetName']), 0, 64) : '';
 
     $responsePayload = withStoreLock(function (&$store, &$dirty) use (
-        $key, $user1Id, $user2Id, $firstIsA, $userId, $day, $prevDay, $who, $source, $requireBoth, $userName, $targetName
+        $body, $key, $user1Id, $user2Id, $firstIsA, $userId, $day, $prevDay, $who, $source, $requireBoth, $userName, $targetName
     ) {
         $existing = $store['pairs'][$key] ?? null;
         $rec = normalizeRecord($existing, $user1Id, $user2Id);
         $changed = ($existing === null);
+        $now = round(microtime(true) * 1000);
+
+        // Initial migration seed from client cache if server has no record yet
+        if ($existing === null && ($body['action'] ?? '') === 'seed') {
+            $rec['user1Name'] = $firstIsA ? $userName : $targetName;
+            $rec['user2Name'] = $firstIsA ? $targetName : $userName;
+            $seedStreak = max(0, intval($body['streak'] ?? 0));
+            $seedLastDay = isValidDay($body['lastCompletedDay'] ?? null) ? $body['lastCompletedDay'] : null;
+            $seedMeToday = isValidDay($body['meTodayDay'] ?? null) ? $body['meTodayDay'] : null;
+            $seedThemToday = isValidDay($body['themTodayDay'] ?? null) ? $body['themTodayDay'] : null;
+
+            $rec['user1TodayDay'] = $firstIsA ? $seedMeToday : $seedThemToday;
+            $rec['user2TodayDay'] = $firstIsA ? $seedThemToday : $seedMeToday;
+            $rec['streak'] = $seedStreak;
+            $rec['lastCompletedDay'] = $seedLastDay;
+            $rec['lastActivityAt'] = $now;
+            $rec['lastSource'] = $source;
+            $rec['updatedAt'] = $now;
+
+            $store['pairs'][$key] = $rec;
+            $rev = bumpUserRevisions($store, [$user1Id, $user2Id], $now);
+            $dirty = true;
+
+            return [
+                'ok' => true,
+                'rev' => $rev,
+                'flame' => toUserPerspective($rec, $userId),
+                'serverTime' => $now,
+            ];
+        }
 
         if ($firstIsA) {
             if ($userName !== '' && $rec['user1Name'] !== $userName) { $rec['user1Name'] = $userName; $changed = true; }
