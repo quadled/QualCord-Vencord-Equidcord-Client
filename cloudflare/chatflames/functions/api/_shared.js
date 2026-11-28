@@ -117,6 +117,13 @@ export async function listAllPairs(kv) {
     return records.filter(Boolean);
 }
 
+export async function bumpUserRevisions(kv, userIds, rev = Date.now()) {
+    const revStr = String(rev);
+    const unique = Array.from(new Set(userIds.filter(Boolean).map(id => String(id).trim())));
+    await Promise.all(unique.map(id => kv.put(`rev:${id}`, revStr)));
+    return revStr;
+}
+
 export function toUserPerspective(rec, myId) {
     const iAmUser1 = rec.user1Id === myId;
     return {

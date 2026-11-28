@@ -24,7 +24,8 @@ import {
     useEffect,
     UserStore,
     useState,
-    VoiceStateStore
+    VoiceStateStore,
+    WindowStore
 } from "@webpack/common";
 import type { ReactNode } from "react";
 
@@ -134,6 +135,10 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let talkPollTimer: ReturnType<typeof setInterval> | null = null;
 let syncTimer: ReturnType<typeof setInterval> | null = null;
 let midnightRefreshTimer: ReturnType<typeof setInterval> | null = null;
+let lastServerRev = "";
+let lastSyncUserId = "";
+let lastPollAt = 0;
+let syncInFlight = false;
 
 const listeners = new Set<() => void>();
 const activeTalkStarts = new Map<string, number>();
@@ -189,64 +194,86 @@ async function serverRequest(path: string, method: "GET" | "POST", payload?: unk
     }
 }
 
-async function fetchFlamesFromServer() {
+async function fetchFlamesFromServer(force = false) {
     const meId = UserStore?.getCurrentUser?.()?.id;
-    if (!meId || !getServerBaseUrl()) return;
+    if (!meId || !getServerBaseUrl() || syncInFlight) return;
 
-    const res = await serverRequest(`/api/flames?userId=${encodeURIComponent(meId)}`, "GET");
-    if (!res?.ok || !res.data?.ok || !Array.isArray(res.data.flames)) return;
-
-    let changed = false;
-    const seenFromServer = new Set<string>();
-
-    for (const remote of res.data.flames) {
-        const otherId = String(remote?.otherId || "");
-        if (!otherId) continue;
-        seenFromServer.add(otherId);
-
-        const nextRec: FlameRecord = {
-            streak: Math.max(0, Number(remote.streak) || 0),
-            lastCompletedDay: remote.lastCompletedDay ?? null,
-            meTodayDay: remote.meTodayDay ?? null,
-            themTodayDay: remote.themTodayDay ?? null,
-            lastActivityAt: Number(remote.lastActivityAt) || 0,
-            lastSource: remote.lastSource === "talk" ? "talk" : "message",
-            restoredByAdmin: Boolean(remote.restoredByAdmin)
-        };
-
-        const local = flamesCache[otherId];
-        const differs = !local
-            || local.streak !== nextRec.streak
-            || local.lastCompletedDay !== nextRec.lastCompletedDay
-            || local.meTodayDay !== nextRec.meTodayDay
-            || local.themTodayDay !== nextRec.themTodayDay
-            || local.lastSource !== nextRec.lastSource
-            || Boolean(local.restoredByAdmin) !== Boolean(nextRec.restoredByAdmin);
-
-        if (differs) {
-            flamesCache[otherId] = nextRec;
-            changed = true;
-        }
+    if (lastSyncUserId !== meId) {
+        lastSyncUserId = meId;
+        lastServerRev = "";
     }
 
-    // Remove pairs that were previously on server and deleted by an admin
-    for (const oldId of Array.from(serverSyncedIds)) {
-        if (!seenFromServer.has(oldId)) {
-            if (flamesCache[oldId]) {
-                delete flamesCache[oldId];
+    const now = Date.now();
+    const isFocused = WindowStore?.isFocused?.() ?? true;
+    const minInterval = isFocused ? 2500 : 12000;
+    if (!force && now - lastPollAt < minInterval) return;
+
+    syncInFlight = true;
+    lastPollAt = now;
+    try {
+        const revParam = !force && lastServerRev ? `&rev=${encodeURIComponent(lastServerRev)}` : "";
+        const res = await serverRequest(`/api/flames?userId=${encodeURIComponent(meId)}${revParam}`, "GET");
+        if (!res?.ok || !res.data?.ok) return;
+
+        if (typeof res.data.rev === "string" && res.data.rev) {
+            lastServerRev = res.data.rev;
+        }
+        if (res.data.unchanged || !Array.isArray(res.data.flames)) return;
+
+        let changed = false;
+        const seenFromServer = new Set<string>();
+
+        for (const remote of res.data.flames) {
+            const otherId = String(remote?.otherId || "");
+            if (!otherId) continue;
+            seenFromServer.add(otherId);
+
+            const nextRec: FlameRecord = {
+                streak: Math.max(0, Number(remote.streak) || 0),
+                lastCompletedDay: remote.lastCompletedDay ?? null,
+                meTodayDay: remote.meTodayDay ?? null,
+                themTodayDay: remote.themTodayDay ?? null,
+                lastActivityAt: Number(remote.lastActivityAt) || 0,
+                lastSource: remote.lastSource === "talk" ? "talk" : "message",
+                restoredByAdmin: Boolean(remote.restoredByAdmin)
+            };
+
+            const local = flamesCache[otherId];
+            const differs = !local
+                || local.streak !== nextRec.streak
+                || local.lastCompletedDay !== nextRec.lastCompletedDay
+                || local.meTodayDay !== nextRec.meTodayDay
+                || local.themTodayDay !== nextRec.themTodayDay
+                || local.lastSource !== nextRec.lastSource
+                || Boolean(local.restoredByAdmin) !== Boolean(nextRec.restoredByAdmin);
+
+            if (differs) {
+                flamesCache[otherId] = nextRec;
                 changed = true;
             }
-            serverSyncedIds.delete(oldId);
         }
-    }
 
-    for (const id of seenFromServer) {
-        serverSyncedIds.add(id);
-    }
+        // Remove pairs that were previously on server and deleted by an admin
+        for (const oldId of Array.from(serverSyncedIds)) {
+            if (!seenFromServer.has(oldId)) {
+                if (flamesCache[oldId]) {
+                    delete flamesCache[oldId];
+                    changed = true;
+                }
+                serverSyncedIds.delete(oldId);
+            }
+        }
 
-    if (changed) {
-        notifyListeners();
-        scheduleSave();
+        for (const id of seenFromServer) {
+            serverSyncedIds.add(id);
+        }
+
+        if (changed) {
+            notifyListeners();
+            scheduleSave();
+        }
+    } finally {
+        syncInFlight = false;
     }
 }
 
@@ -273,6 +300,9 @@ async function pushInteractionToServer(
 
     if (res?.ok && res.data?.ok && res.data.flame) {
         const f = res.data.flame;
+        if (typeof res.data.rev === "string" && res.data.rev) {
+            lastServerRev = res.data.rev;
+        }
         serverSyncedIds.add(targetId);
         flamesCache[targetId] = {
             streak: Math.max(0, Number(f.streak) || 0),
@@ -761,9 +791,12 @@ export default definePlugin({
     flux: {
         async CONNECTION_OPEN() {
             await ensureCacheLoaded();
-            await fetchFlamesFromServer();
+            await fetchFlamesFromServer(true);
             bootstrapFromCachedHistory();
             scanCurrentVoiceTalk();
+        },
+        CHANNEL_SELECT() {
+            void fetchFlamesFromServer(true);
         },
         MESSAGE_CREATE({ optimistic, type, message, channelId }: { optimistic?: boolean; type?: string; message?: Message; channelId?: string; }) {
             if (!settings.store.countMessages) return;
@@ -790,18 +823,26 @@ export default definePlugin({
         }
     },
 
+    onWindowFocusChange() {
+        if (WindowStore?.isFocused?.()) {
+            void fetchFlamesFromServer(true);
+        }
+    },
+
     async start() {
         await ensureCacheLoaded();
-        await fetchFlamesFromServer();
+        await fetchFlamesFromServer(true);
         bootstrapFromCachedHistory();
         scanCurrentVoiceTalk();
 
+        WindowStore?.addChangeListener?.(this.onWindowFocusChange);
         talkPollTimer = setInterval(scanCurrentVoiceTalk, 5000);
-        syncTimer = setInterval(fetchFlamesFromServer, 45000);
+        syncTimer = setInterval(() => void fetchFlamesFromServer(false), 3000);
         midnightRefreshTimer = setInterval(notifyListeners, 60000);
     },
 
     stop() {
+        WindowStore?.removeChangeListener?.(this.onWindowFocusChange);
         if (talkPollTimer) {
             clearInterval(talkPollTimer);
             talkPollTimer = null;

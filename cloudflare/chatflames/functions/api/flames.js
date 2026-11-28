@@ -1,4 +1,5 @@
 import {
+    bumpUserRevisions,
     canonicalPair,
     getUtcDayKey,
     handleOptions,
@@ -22,8 +23,15 @@ export async function onRequestGet({ request, env }) {
 
     const url = new URL(request.url);
     const userId = (url.searchParams.get("userId") || "").trim();
+    const clientRev = (url.searchParams.get("rev") || "").trim();
     if (!isValidSnowflake(userId)) {
         return json({ ok: false, error: "Ungueltige userId" }, 400);
+    }
+
+    const currentRev = await env.FLAMES_KV.get(`rev:${userId}`);
+    const effectiveRev = currentRev || "init";
+    if (clientRev && clientRev === effectiveRev) {
+        return json({ ok: true, unchanged: true, rev: effectiveRev, serverTime: Date.now() });
     }
 
     const pairs = await listAllPairs(env.FLAMES_KV);
@@ -31,7 +39,7 @@ export async function onRequestGet({ request, env }) {
         .filter(p => p.user1Id === userId || p.user2Id === userId)
         .map(p => toUserPerspective(p, userId));
 
-    return json({ ok: true, flames: mine, serverTime: Date.now() });
+    return json({ ok: true, unchanged: false, rev: effectiveRev, flames: mine, serverTime: Date.now() });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -103,9 +111,11 @@ export async function onRequestPost({ request, env }) {
     }
 
     await env.FLAMES_KV.put(key, JSON.stringify(rec));
+    const rev = await bumpUserRevisions(env.FLAMES_KV, [user1Id, user2Id], now);
 
     return json({
         ok: true,
+        rev,
         flame: toUserPerspective(rec, userId),
         serverTime: now
     });

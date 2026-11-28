@@ -1,4 +1,5 @@
 import {
+    bumpUserRevisions,
     canonicalPair,
     getUtcDayKey,
     handleOptions,
@@ -57,6 +58,7 @@ export async function onRequestPost({ request, env }) {
 
     if (action === "delete") {
         await env.FLAMES_KV.delete(key);
+        await bumpUserRevisions(env.FLAMES_KV, [user1Id, user2Id], Date.now());
         return json({ ok: true, deleted: true, key });
     }
 
@@ -108,6 +110,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     await env.FLAMES_KV.put(key, JSON.stringify(rec));
+    await bumpUserRevisions(env.FLAMES_KV, [user1Id, user2Id], now);
 
     return json({ ok: true, pair: rec });
 }
