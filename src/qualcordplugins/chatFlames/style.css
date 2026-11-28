@@ -6,6 +6,7 @@
     width: 32px;
     height: 32px;
     flex-shrink: 0;
+    overflow: visible;
 }
 
 .vc-chatflames-dot {
@@ -15,7 +16,7 @@
     border-radius: 50%;
     border: 2px solid var(--background-base-lowest, var(--bg-base-tertiary, #111214));
     box-sizing: content-box;
-    z-index: 4;
+    z-index: 20;
     pointer-events: auto;
     cursor: help;
     transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
@@ -101,6 +102,36 @@
 .vc-chatflames-count-pill.vc-chatflames-dot--starting {
     background: #ffa928;
     animation: vc-chatflames-pulse-soft 2s ease-in-out infinite;
+}
+
+.vc-chatflames-inline-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 5px;
+    margin-left: 4px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 14px;
+    color: #ff9f43;
+    background: rgba(255, 122, 0, 0.16);
+    border: 1px solid rgba(255, 122, 0, 0.35);
+    vertical-align: middle;
+    cursor: help;
+    flex-shrink: 0;
+}
+
+.vc-chatflames-inline-badge--expiring {
+    color: #ff7675;
+    background: rgba(255, 69, 0, 0.18);
+    border-color: rgba(255, 69, 0, 0.45);
+}
+
+.vc-chatflames-inline-badge--compact {
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 13px;
 }
 
 @keyframes vc-chatflames-pulse {

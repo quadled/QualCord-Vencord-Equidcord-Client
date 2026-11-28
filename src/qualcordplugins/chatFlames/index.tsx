@@ -97,9 +97,19 @@ const settings = definePluginSettings({
         description: "Orangenen Flammen-Dot in Server-Mitgliederlisten anzeigen",
         default: true
     },
+    showCountBadgeInList: {
+        type: OptionType.BOOLEAN,
+        description: "Flammen-Anzahl (🔥 X) zusätzlich neben Namen in DM- & Mitgliederliste anzeigen",
+        default: true
+    },
+    showCountInProfile: {
+        type: OptionType.BOOLEAN,
+        description: "Flammen-Anzahl (🔥 X) im Profil-Panel / Popout neben dem Namen anzeigen",
+        default: true
+    },
     showStreakNumber: {
         type: OptionType.BOOLEAN,
-        description: "Anzahl der Flammen-Tage direkt im Dot anzeigen statt nur im Tooltip",
+        description: "Anzahl der Flammen-Tage direkt im Avatar-Dot anzeigen statt nur im Tooltip",
         default: false
     }
 });
@@ -510,6 +520,40 @@ function FlameAvatarWrapper({
     );
 }
 
+function FlameCountBadge({ userId, compact = false }: { userId?: string; compact?: boolean; }) {
+    const [, setTick] = useState(0);
+
+    useEffect(() => {
+        const onUpdate = () => setTick(t => t + 1);
+        listeners.add(onUpdate);
+        return () => {
+            listeners.delete(onUpdate);
+        };
+    }, []);
+
+    const evaluation = evaluateFlame(userId);
+    if (!evaluation || evaluation.streak < 1) return null;
+
+    const icon = evaluation.state === "expiring" ? "⏳" : "🔥";
+    return (
+        <Tooltip text={evaluation.tooltip} position="top">
+            {tooltipProps => (
+                <span
+                    {...tooltipProps}
+                    className={cl(
+                        "inline-badge",
+                        evaluation.state === "expiring" && "inline-badge--expiring",
+                        compact && "inline-badge--compact"
+                    )}
+                    aria-label={evaluation.tooltip}
+                >
+                    {icon} {evaluation.streak}
+                </span>
+            )}
+        </Tooltip>
+    );
+}
+
 const userContextMenuPatch: NavContextMenuPatchCallback = (children, { user }) => {
     if (!user?.id || user.bot || user.id === UserStore?.getCurrentUser?.()?.id) return;
 
@@ -540,6 +584,7 @@ export default definePlugin({
     description: "Snapchat-ähnliches Flammen-System für tägliche DM-Nachrichten & Talks mit orangenem Status-Dot gegenüber vom Online/Offline-Dot.",
     authors: [Devs.Ven],
     tags: ["Friends", "Chat", "Utility"],
+    dependencies: ["MemberListDecoratorsAPI", "NicknameIconsAPI"],
     enabledByDefault: true,
     settings,
 
@@ -547,16 +592,27 @@ export default definePlugin({
         "user-context": userContextMenuPatch
     },
 
+    renderMemberListDecorator(props) {
+        if (!settings.store.showCountBadgeInList) return null;
+        const uid = props.user?.id ?? (props.channel?.isDM?.() ? props.channel.getRecipientId?.() : undefined);
+        return <FlameCountBadge userId={uid} compact />;
+    },
+
+    renderNicknameIcon(props) {
+        if (!settings.store.showCountInProfile) return null;
+        return <FlameCountBadge userId={props.userId} />;
+    },
+
     patches: [
         {
             find: "PrivateChannel.renderAvatar",
             replacement: {
-                match: /(?<=avatar:)(function\(\)\{.{0,1200}?"aria-label":(\i)\.username,statusTooltip:!0\}\)\(\))(?=,highlighted:)/,
+                match: /(?<=avatar:)(function\(\)\{.{0,1200}?"aria-label":(\i)\.username,statusTooltip:!0\}\)\}\(\))(?=,highlighted:)/,
                 replace: '$self.wrapUserAvatar($2?.id,$1,"dm")'
             }
         },
         {
-            find: "lostPermissionTooltipText:",
+            find: "QuestMembersListPopout",
             replacement: {
                 match: /(?<=avatar:)(\(0,\i\.jsx\)\(\i,\{user:(\i),.{0,300}?currentUser:\i\}\))(?=,nameplate:)/,
                 replace: '$self.wrapUserAvatar($2?.id,$1,"member")'
