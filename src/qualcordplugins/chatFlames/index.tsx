@@ -45,7 +45,7 @@ export interface FlameRecord {
     restoredByAdmin?: boolean;
 }
 
-type FlameVisualState = "active" | "pending" | "expiring" | "starting";
+type FlameVisualState = "active" | "pending" | "expiring" | "starting" | "expired";
 
 interface FlameEvaluation {
     state: FlameVisualState;
@@ -70,15 +70,20 @@ const settings = definePluginSettings({
         description: "Gemeinsame Calls & Voice-Talks für die Flamme zählen",
         default: true
     },
-    requireBothSides: {
+    mutualFlames: {
         type: OptionType.BOOLEAN,
-        description: "Beide Seiten müssen am Tag 1x schreiben oder zusammen talken, damit die Flamme zählt (Snapchat-Regel)",
+        description: "Beide Seiten müssen am Tag 1x schreiben oder zusammen talken, damit die richtige orange Flamme leuchtet",
         default: true
     },
-    showStartingHint: {
+    showGrayStartingFlame: {
         type: OptionType.BOOLEAN,
-        description: "Schon am 1. Tag halb anzeigen, wenn erst eine Person geschrieben hat",
-        default: false
+        description: "Graue Flamme & grauen Dot schon anzeigen, wenn erst eine Person heute geschrieben hat",
+        default: true
+    },
+    showExpiredFlames: {
+        type: OptionType.BOOLEAN,
+        description: "Abgelaufene Flammen in Discord grau anzeigen (inkl. grauem Dot)",
+        default: true
     },
     minTalkSeconds: {
         type: OptionType.SLIDER,
@@ -295,7 +300,7 @@ async function pushInteractionToServer(
         who,
         source,
         day,
-        requireBothSides: settings.store.requireBothSides
+        requireBothSides: settings.store.mutualFlames
     });
 
     if (res?.ok && res.data?.ok && res.data.flame) {
@@ -413,10 +418,11 @@ function recordInteraction(
         changed = true;
     }
 
-    const completed = isDayCompleted(rec, day, settings.store.requireBothSides);
+    const completed = isDayCompleted(rec, day, settings.store.mutualFlames);
     if (completed && rec.lastCompletedDay !== day) {
         rec.streak = rec.lastCompletedDay === prevDay ? Math.max(1, rec.streak + 1) : 1;
         rec.lastCompletedDay = day;
+        rec.restoredByAdmin = false;
         changed = true;
     }
 
@@ -438,10 +444,16 @@ function evaluateFlame(userId?: string): FlameEvaluation | null {
     const now = new Date();
     const today = getDayKey(now);
     const yesterday = shiftDay(today, -1);
-    const requireBoth = settings.store.requireBothSides;
+    const requireBoth = settings.store.mutualFlames;
 
-    // 1. Completed for today -> bright steady orange dot
-    if (rec.lastCompletedDay === today && rec.streak >= 1) {
+    const bothDoneToday = rec.meTodayDay === today && rec.themTodayDay === today;
+    const oneSideToday = rec.meTodayDay === today || rec.themTodayDay === today;
+    const isGenuineToday = rec.lastCompletedDay === today
+        && rec.streak >= 1
+        && (!requireBoth || rec.restoredByAdmin || bothDoneToday || rec.lastSource === "talk" || rec.streak > 1);
+
+    // 1. Completed for today -> bright steady orange dot & orange flame
+    if (isGenuineToday) {
         const daysText = rec.streak === 1 ? "1 Tag" : `${rec.streak} Tage`;
         const sourceText = rec.lastSource === "talk" ? "heute zusammen getalkt" : "heute geschrieben";
         return {
@@ -473,15 +485,26 @@ function evaluateFlame(userId?: string): FlameEvaluation | null {
         };
     }
 
-    // 3. Optional starting indicator on Day 1 if enabled in settings
-    if (settings.store.showStartingHint && requireBoth && (rec.meTodayDay === today || rec.themTodayDay === today)) {
+    // 3. One side wrote today before a streak started (or legacy 1-sided Day-1) -> GRAY starting flame
+    if (requireBoth && oneSideToday) {
+        if (!settings.store.showGrayStartingFlame) return null;
         const meDone = rec.meTodayDay === today;
         return {
             state: "starting",
             streak: 0,
             tooltip: meDone
-                ? "🔥 Flamme startet heute • Warte auf Antwort für Tag 1"
-                : "🔥 Flamme wartet auf dich • Antworte heute noch für Tag 1!"
+                ? "🩶 Flamme startet – Warte auf Antwort, dann erscheint die richtige 🔥 1!"
+                : "🩶 Flamme startet – Schreib heute noch zurück, dann erscheint die richtige 🔥 1!"
+        };
+    }
+
+    // 4. Expired flame (previous streak broken before yesterday) -> GRAY expired flame & dot
+    if (settings.store.showExpiredFlames && rec.streak >= 1 && rec.lastCompletedDay && rec.lastCompletedDay < yesterday) {
+        const daysText = rec.streak === 1 ? "1 Tag" : `${rec.streak} Tage`;
+        return {
+            state: "expired",
+            streak: rec.streak,
+            tooltip: `🩶 Flamme abgelaufen (war ${daysText}) • Schreib/talk wieder für Tag 1 oder rette sie im Admin-Dashboard`
         };
     }
 
@@ -526,7 +549,7 @@ function bootstrapFromCachedHistory() {
 
             if (dayRoles.size === 0) continue;
 
-            const requireBoth = settings.store.requireBothSides;
+            const requireBoth = settings.store.mutualFlames;
             const completedDays = new Set<string>();
             for (const [day, entry] of dayRoles.entries()) {
                 if (requireBoth ? (entry.me && entry.them) : (entry.me || entry.them)) {
@@ -653,11 +676,13 @@ function FlameAvatarWrapper({
     }
 
     const pos = settings.store.dotPosition || "bottom-left";
+    const isGray = evaluation.state === "starting" || evaluation.state === "expired";
     const showNumber = settings.store.showStreakNumber && evaluation.streak > 0;
+    const stateClass = isGray ? "dot--gray" : `dot--${evaluation.state}`;
 
     const dotClass = showNumber
-        ? cl("count-pill", pos === "top-left" && "count-pill--top-left", `dot--${evaluation.state}`)
-        : cl("dot", `dot--${pos}`, `dot--${evaluation.state}`);
+        ? cl("count-pill", pos === "top-left" && "count-pill--top-left", stateClass)
+        : cl("dot", `dot--${pos}`, stateClass);
 
     return (
         <div className={cl("avatar-wrap")}>
@@ -689,9 +714,12 @@ function FlameCountBadge({ userId, compact = false }: { userId?: string; compact
     }, []);
 
     const evaluation = evaluateFlame(userId);
-    if (!evaluation || evaluation.streak < 1) return null;
+    if (!evaluation) return null;
 
+    const isGray = evaluation.state === "starting" || evaluation.state === "expired";
     const icon = evaluation.state === "expiring" ? "⏳" : "🔥";
+    const label = evaluation.streak > 0 ? `${icon} ${evaluation.streak}` : icon;
+
     return (
         <Tooltip text={evaluation.tooltip} position="top">
             {tooltipProps => (
@@ -700,11 +728,12 @@ function FlameCountBadge({ userId, compact = false }: { userId?: string; compact
                     className={cl(
                         "inline-badge",
                         evaluation.state === "expiring" && "inline-badge--expiring",
+                        isGray && "inline-badge--gray",
                         compact && "inline-badge--compact"
                     )}
                     aria-label={evaluation.tooltip}
                 >
-                    {icon} {evaluation.streak}
+                    {label}
                 </span>
             )}
         </Tooltip>

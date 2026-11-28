@@ -55,8 +55,14 @@
 }
 
 .vc-chatflames-dot--starting {
-    background: #ffa928;
-    animation: vc-chatflames-pulse-soft 2s ease-in-out infinite;
+    background: #80848e;
+    box-shadow: 0 0 0 0 transparent;
+}
+
+.vc-chatflames-dot--gray {
+    background: #747985;
+    box-shadow: none;
+    opacity: 0.9;
 }
 
 .vc-chatflames-count-pill {
@@ -99,9 +105,11 @@
     animation: vc-chatflames-pulse 1.5s ease-in-out infinite;
 }
 
-.vc-chatflames-count-pill.vc-chatflames-dot--starting {
-    background: #ffa928;
-    animation: vc-chatflames-pulse-soft 2s ease-in-out infinite;
+.vc-chatflames-count-pill.vc-chatflames-dot--starting,
+.vc-chatflames-count-pill.vc-chatflames-dot--gray {
+    background: #747985;
+    color: #e3e5e8;
+    animation: none;
 }
 
 .vc-chatflames-inline-badge {
@@ -126,6 +134,14 @@
     color: #ff7675;
     background: rgba(255, 69, 0, 0.18);
     border-color: rgba(255, 69, 0, 0.45);
+}
+
+.vc-chatflames-inline-badge--gray {
+    color: #9ca3af;
+    background: rgba(116, 121, 133, 0.18);
+    border-color: rgba(116, 121, 133, 0.38);
+    filter: grayscale(1);
+    opacity: 0.85;
 }
 
 .vc-chatflames-inline-badge--compact {

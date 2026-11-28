@@ -86,6 +86,15 @@ export async function onRequestPost({ request, env }) {
         rec.restoredByAdmin = false;
     }
 
+    // If a prior legacy 1-sided record had streak=1 today with only one side, keep it as Day-1 start until both write
+    if (requireBoth && !rec.restoredByAdmin && rec.lastCompletedDay === day && rec.streak === 1) {
+        const bothDone = rec.user1TodayDay === day && rec.user2TodayDay === day;
+        if (!bothDone) {
+            rec.streak = 0;
+            rec.lastCompletedDay = null;
+        }
+    }
+
     if (who === "both") {
         rec.user1TodayDay = day;
         rec.user2TodayDay = day;
