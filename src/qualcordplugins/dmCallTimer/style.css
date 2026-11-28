@@ -1,0 +1,67 @@
+.vc-dm-call-timer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 9px;
+    margin-left: 8px;
+    border-radius: 999px;
+    background: rgba(35, 165, 90, 0.14);
+    border: 1px solid rgba(35, 165, 90, 0.34);
+    color: var(--text-feedback-positive, #43d17a);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+    user-select: none;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.vc-dm-call-timer-pill:hover {
+    background: rgba(35, 165, 90, 0.22);
+    border-color: rgba(35, 165, 90, 0.52);
+}
+
+.vc-dm-call-timer-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--status-positive, #23a55a);
+    box-shadow: 0 0 0 0 rgba(35, 165, 90, 0.65);
+    flex-shrink: 0;
+    animation: vc-dm-call-pulse 2s infinite;
+}
+
+.vc-dm-call-timer-icon {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    opacity: 0.95;
+}
+
+.vc-dm-call-timer-list-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-feedback-positive, #43d17a);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-right: 4px;
+}
+
+@keyframes vc-dm-call-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(35, 165, 90, 0.6);
+    }
+    70% {
+        box-shadow: 0 0 0 5px rgba(35, 165, 90, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(35, 165, 90, 0);
+    }
+}

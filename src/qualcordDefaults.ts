@@ -29,6 +29,7 @@ export const SYSTEM_DEFAULT_PLUGIN_IDS: string[] = [
     "AppleBootScreen",
     "ValidUser",
     "ChatFlames",
+    "DMCallTimer",
 ];
 
 /**
