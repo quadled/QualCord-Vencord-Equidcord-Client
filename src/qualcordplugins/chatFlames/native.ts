@@ -13,8 +13,7 @@ export async function syncRequest(
     body?: string
 ) {
     const parsed = new URL(url);
-    const isLocalhost = parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
-    if (parsed.protocol !== "https:" && !isLocalhost) {
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
         throw new Error(`Unsupported ChatFlames URL protocol: ${parsed.protocol}`);
     }
 

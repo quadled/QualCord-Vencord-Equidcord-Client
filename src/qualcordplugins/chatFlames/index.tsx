@@ -31,7 +31,7 @@ import type { ReactNode } from "react";
 
 const Native = VencordNative.pluginHelpers.ChatFlames as PluginNative<typeof import("./native")>;
 
-const DEFAULT_SERVER_URL = "";
+const DEFAULT_SERVER_URL = "http://qualcord.quadled.de/flame";
 const STORAGE_KEY = "Qualcord_ChatFlames_v2";
 const cl = classNameFactory("vc-chatflames-");
 
@@ -56,7 +56,7 @@ interface FlameEvaluation {
 const settings = definePluginSettings({
     serverUrl: {
         type: OptionType.STRING,
-        description: "Webspace Server-URL fuer gemeinsamen Sync & Admin-Dashboard (z. B. https://deine-domain.de/flames)",
+        description: "Webspace Server-URL fuer gemeinsamen Sync & Admin-Dashboard",
         default: DEFAULT_SERVER_URL,
         restartNeeded: false
     },
@@ -171,9 +171,10 @@ function shiftDay(dayKey: string, deltaDays: number): string {
 }
 
 function getServerBaseUrl(): string | null {
-    const raw = (settings.store.serverUrl || DEFAULT_SERVER_URL).trim();
-    if (!raw || raw.includes("onlylala187.workers.dev")) return null;
-    const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    const raw = (settings.store.serverUrl || "").trim();
+    const effective = !raw || raw.includes("onlylala187.workers.dev") ? DEFAULT_SERVER_URL : raw;
+    if (!effective) return null;
+    const withProto = /^https?:\/\//i.test(effective) ? effective : `https://${effective}`;
     return withProto.replace(/\/+$/, "");
 }
 
