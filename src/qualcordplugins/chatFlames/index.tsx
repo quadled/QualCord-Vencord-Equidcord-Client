@@ -30,6 +30,7 @@ import type { ReactNode } from "react";
 
 const Native = VencordNative.pluginHelpers.ChatFlames as PluginNative<typeof import("./native")>;
 
+const DEFAULT_SERVER_URL = "https://qualcord-vencord-equidcord-client.onlylala187.workers.dev";
 const STORAGE_KEY = "Qualcord_ChatFlames_v2";
 const cl = classNameFactory("vc-chatflames-");
 
@@ -54,8 +55,8 @@ interface FlameEvaluation {
 const settings = definePluginSettings({
     serverUrl: {
         type: OptionType.STRING,
-        description: "Cloudflare Pages Server-URL fuer gemeinsamen Sync & Admin-Dashboard (z. B. https://qualcord-chatflames.pages.dev)",
-        default: "",
+        description: "Cloudflare Server-URL fuer gemeinsamen Sync & Admin-Dashboard",
+        default: DEFAULT_SERVER_URL,
         restartNeeded: false
     },
     countMessages: {
@@ -160,7 +161,7 @@ function shiftDay(dayKey: string, deltaDays: number): string {
 }
 
 function getServerBaseUrl(): string | null {
-    const raw = (settings.store.serverUrl || "").trim();
+    const raw = (settings.store.serverUrl || DEFAULT_SERVER_URL).trim();
     if (!raw) return null;
     const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
     return withProto.replace(/\/+$/, "");
