@@ -31,7 +31,7 @@ import type { ReactNode } from "react";
 
 const Native = VencordNative.pluginHelpers.ChatFlames as PluginNative<typeof import("./native")>;
 
-const DEFAULT_SERVER_URL = "http://qualcord.quadled.de/flame";
+const DEFAULT_SERVER_URL = "https://qualcord.quadled.de/flame";
 const STORAGE_KEY = "Qualcord_ChatFlames_v2";
 const cl = classNameFactory("vc-chatflames-");
 
@@ -175,7 +175,8 @@ function getServerBaseUrl(): string | null {
     const raw = (settings.store.serverUrl || "").trim();
     const effective = !raw || raw.includes("onlylala187.workers.dev") ? DEFAULT_SERVER_URL : raw;
     if (!effective) return null;
-    const withProto = /^https?:\/\//i.test(effective) ? effective : `https://${effective}`;
+    const upgraded = effective.replace(/^http:\/\/qualcord\.quadled\.de\b/i, "https://qualcord.quadled.de");
+    const withProto = /^https?:\/\//i.test(upgraded) ? upgraded : `https://${upgraded}`;
     return withProto.replace(/\/+$/, "");
 }
 
