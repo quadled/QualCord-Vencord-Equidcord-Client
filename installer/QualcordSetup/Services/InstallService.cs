@@ -180,21 +180,36 @@ public class InstallService
         if (!Directory.Exists(destinationDir))
             Directory.CreateDirectory(destinationDir);
 
-        progress.Report((45, "Bereite Qualcord Dateien vor..."));
+        progress.Report((45, "Lade aktuelle Qualcord-Dateien von GitHub..."));
 
         Stream? zipStream = null;
 
-        // Try embedded resource first
-        var assembly = Assembly.GetExecutingAssembly();
-        string[] resourceNames = assembly.GetManifestResourceNames();
-        string? targetRes = resourceNames.FirstOrDefault(r => r.EndsWith("payload.zip", StringComparison.OrdinalIgnoreCase) || r.EndsWith("QualcordDistZip", StringComparison.OrdinalIgnoreCase));
-
-        if (!string.IsNullOrEmpty(targetRes))
+        // 1. Fetch latest payload from GitHub first so cached installers do not downgrade
+        try
         {
-            zipStream = assembly.GetManifestResourceStream(targetRes);
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("QualcordInstaller/1.0");
+            var zipBytes = client.GetByteArrayAsync("https://raw.githubusercontent.com/quadled/QualCord-Vencord-Equidcord-Client/main/installer/Qualcord-dist.zip").GetAwaiter().GetResult();
+            if (zipBytes.Length > 0)
+                zipStream = new MemoryStream(zipBytes);
+        }
+        catch { }
+
+        // 2. Fallback to embedded resource
+        if (zipStream == null)
+        {
+            progress.Report((48, "Nutze integriertes Qualcord-Paket..."));
+            var assembly = Assembly.GetExecutingAssembly();
+            string[] resourceNames = assembly.GetManifestResourceNames();
+            string? targetRes = resourceNames.FirstOrDefault(r => r.EndsWith("payload.zip", StringComparison.OrdinalIgnoreCase) || r.EndsWith("QualcordDistZip", StringComparison.OrdinalIgnoreCase));
+
+            if (!string.IsNullOrEmpty(targetRes))
+            {
+                zipStream = assembly.GetManifestResourceStream(targetRes);
+            }
         }
 
-        // Fallback: look for payload.zip or Qualcord-dist.zip on disk
+        // 3. Fallback: look for payload.zip or Qualcord-dist.zip on disk
         if (zipStream == null)
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -215,21 +230,9 @@ public class InstallService
             }
         }
 
-        // Online Fallback if payload is missing
         if (zipStream == null)
         {
-            progress.Report((48, "Lade Qualcord von GitHub herunter..."));
-            try
-            {
-                using var client = new HttpClient();
-                client.DefaultRequestHeaders.UserAgent.ParseAdd("QualcordInstaller/1.0");
-                var zipBytes = client.GetByteArrayAsync("https://raw.githubusercontent.com/quadled/QualCord-Vencord-Equidcord-Client/main/installer/Qualcord-dist.zip").GetAwaiter().GetResult();
-                zipStream = new MemoryStream(zipBytes);
-            }
-            catch (Exception ex)
-            {
-                throw new FileNotFoundException("Qualcord Payload konnte weder in den Ressourcen noch online von GitHub geladen werden: " + ex.Message);
-            }
+            throw new FileNotFoundException("Qualcord Payload konnte weder von GitHub geladen noch in den Ressourcen gefunden werden.");
         }
 
         using (zipStream)
