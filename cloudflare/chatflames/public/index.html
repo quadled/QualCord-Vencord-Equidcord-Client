@@ -405,10 +405,20 @@
             return "expired";
         }
 
+        async function readJsonSafe(res) {
+            const raw = await res.text();
+            try {
+                return JSON.parse(raw);
+            } catch {
+                const snippet = raw.slice(0, 120).replace(/\s+/g, " ").trim();
+                throw new Error(`Backend lieferte kein JSON (HTTP ${res.status}): "${snippet}" — Pruefe ob src/worker.js (Workers) bzw. functions/api (Pages) aktiv ist.`);
+            }
+        }
+
         async function checkHealth() {
             try {
                 const res = await fetch("/api/health");
-                const data = await res.json();
+                const data = await readJsonSafe(res);
                 const el = document.getElementById("healthText");
                 if (!data.kvBound) {
                     el.textContent = "Warnung: KV Namespace Binding 'FLAMES_KV' fehlt noch!";
@@ -420,8 +430,10 @@
                     el.textContent = `Server bereit • Sync URL fuer Qualcord: ${location.origin}`;
                     el.style.color = "#949ba4";
                 }
-            } catch {
-                document.getElementById("healthText").textContent = "Server nicht erreichbar";
+            } catch (e) {
+                const el = document.getElementById("healthText");
+                el.textContent = e?.message || "Server nicht erreichbar";
+                el.style.color = "#ff7b7e";
             }
         }
 
@@ -429,7 +441,7 @@
             const res = await fetch("/api/admin", {
                 headers: { "X-Admin-Password": adminPassword }
             });
-            const data = await res.json();
+            const data = await readJsonSafe(res);
             if (!res.ok) {
                 throw new Error(data.error || `HTTP ${res.status}`);
             }
@@ -521,7 +533,7 @@
                 },
                 body: JSON.stringify(payload)
             });
-            const data = await res.json();
+            const data = await readJsonSafe(res);
             if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
             await loadPairs();
             return data;
