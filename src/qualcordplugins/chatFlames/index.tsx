@@ -12,7 +12,7 @@ import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Devs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
-import definePlugin, { OptionType } from "@utils/types";
+import definePlugin, { OptionType, PluginNative } from "@utils/types";
 import { Message } from "@vencord/discord-types";
 import {
     ChannelStore,
@@ -28,8 +28,9 @@ import {
 } from "@webpack/common";
 import type { ReactNode } from "react";
 
-const STORAGE_KEY = "Qualcord_ChatFlames_v1";
-const DISCORD_EPOCH = 1420070400000n;
+const Native = VencordNative.pluginHelpers.ChatFlames as PluginNative<typeof import("./native")>;
+
+const STORAGE_KEY = "Qualcord_ChatFlames_v2";
 const cl = classNameFactory("vc-chatflames-");
 
 export interface FlameRecord {
@@ -39,6 +40,7 @@ export interface FlameRecord {
     themTodayDay: string | null;
     lastActivityAt: number;
     lastSource: "message" | "talk";
+    restoredByAdmin?: boolean;
 }
 
 type FlameVisualState = "active" | "pending" | "expiring" | "starting";
@@ -50,6 +52,12 @@ interface FlameEvaluation {
 }
 
 const settings = definePluginSettings({
+    serverUrl: {
+        type: OptionType.STRING,
+        description: "Cloudflare Pages Server-URL fuer gemeinsamen Sync & Admin-Dashboard (z. B. https://qualcord-chatflames.pages.dev)",
+        default: "",
+        restartNeeded: false
+    },
     countMessages: {
         type: OptionType.BOOLEAN,
         description: "DM-Nachrichten (mindestens 1x pro Tag) für die Flamme zählen",
@@ -62,7 +70,12 @@ const settings = definePluginSettings({
     },
     requireBothSides: {
         type: OptionType.BOOLEAN,
-        description: "Strenger Snapchat-Modus: Beide Seiten müssen pro Tag 1x schreiben (Talks zählen direkt für beide)",
+        description: "Beide Seiten müssen am Tag 1x schreiben oder zusammen talken, damit die Flamme zählt (Snapchat-Regel)",
+        default: true
+    },
+    showStartingHint: {
+        type: OptionType.BOOLEAN,
+        description: "Schon am 1. Tag halb anzeigen, wenn erst eine Person geschrieben hat",
         default: false
     },
     minTalkSeconds: {
@@ -118,10 +131,12 @@ let flamesCache: Record<string, FlameRecord> = {};
 let cacheLoaded = false;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let talkPollTimer: ReturnType<typeof setInterval> | null = null;
+let syncTimer: ReturnType<typeof setInterval> | null = null;
 let midnightRefreshTimer: ReturnType<typeof setInterval> | null = null;
 
 const listeners = new Set<() => void>();
 const activeTalkStarts = new Map<string, number>();
+const serverSyncedIds = new Set<string>();
 
 function notifyListeners() {
     for (const listener of listeners) {
@@ -144,12 +159,131 @@ function shiftDay(dayKey: string, deltaDays: number): string {
     return getDayKey(new Date(y, m - 1, d + deltaDays));
 }
 
-function getSnowflakeTimestamp(id?: string | null): number | null {
-    if (!id) return null;
+function getServerBaseUrl(): string | null {
+    const raw = (settings.store.serverUrl || "").trim();
+    if (!raw) return null;
+    const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    return withProto.replace(/\/+$/, "");
+}
+
+async function serverRequest(path: string, method: "GET" | "POST", payload?: unknown): Promise<{ ok: boolean; status: number; data: any; } | null> {
+    const base = getServerBaseUrl();
+    if (!base) return null;
+    const url = `${base}${path}`;
+    const body = payload !== undefined ? JSON.stringify(payload) : undefined;
+
     try {
-        return Number((BigInt(id) >> 22n) + DISCORD_EPOCH);
+        if (Native?.syncRequest) {
+            return await Native.syncRequest(url, method, body);
+        }
+        const res = await fetch(url, {
+            method,
+            headers: body ? { "Content-Type": "application/json" } : undefined,
+            body
+        });
+        const data = await res.json().catch(() => null);
+        return { ok: res.ok, status: res.status, data };
     } catch {
         return null;
+    }
+}
+
+async function fetchFlamesFromServer() {
+    const meId = UserStore?.getCurrentUser?.()?.id;
+    if (!meId || !getServerBaseUrl()) return;
+
+    const res = await serverRequest(`/api/flames?userId=${encodeURIComponent(meId)}`, "GET");
+    if (!res?.ok || !res.data?.ok || !Array.isArray(res.data.flames)) return;
+
+    let changed = false;
+    const seenFromServer = new Set<string>();
+
+    for (const remote of res.data.flames) {
+        const otherId = String(remote?.otherId || "");
+        if (!otherId) continue;
+        seenFromServer.add(otherId);
+
+        const nextRec: FlameRecord = {
+            streak: Math.max(0, Number(remote.streak) || 0),
+            lastCompletedDay: remote.lastCompletedDay ?? null,
+            meTodayDay: remote.meTodayDay ?? null,
+            themTodayDay: remote.themTodayDay ?? null,
+            lastActivityAt: Number(remote.lastActivityAt) || 0,
+            lastSource: remote.lastSource === "talk" ? "talk" : "message",
+            restoredByAdmin: Boolean(remote.restoredByAdmin)
+        };
+
+        const local = flamesCache[otherId];
+        const differs = !local
+            || local.streak !== nextRec.streak
+            || local.lastCompletedDay !== nextRec.lastCompletedDay
+            || local.meTodayDay !== nextRec.meTodayDay
+            || local.themTodayDay !== nextRec.themTodayDay
+            || local.lastSource !== nextRec.lastSource
+            || Boolean(local.restoredByAdmin) !== Boolean(nextRec.restoredByAdmin);
+
+        if (differs) {
+            flamesCache[otherId] = nextRec;
+            changed = true;
+        }
+    }
+
+    // Remove pairs that were previously on server and deleted by an admin
+    for (const oldId of Array.from(serverSyncedIds)) {
+        if (!seenFromServer.has(oldId)) {
+            if (flamesCache[oldId]) {
+                delete flamesCache[oldId];
+                changed = true;
+            }
+            serverSyncedIds.delete(oldId);
+        }
+    }
+
+    for (const id of seenFromServer) {
+        serverSyncedIds.add(id);
+    }
+
+    if (changed) {
+        notifyListeners();
+        scheduleSave();
+    }
+}
+
+async function pushInteractionToServer(
+    targetId: string,
+    who: "me" | "them" | "both",
+    source: "message" | "talk",
+    day: string
+) {
+    const me = UserStore?.getCurrentUser?.();
+    if (!me?.id || !getServerBaseUrl()) return;
+
+    const target = UserStore?.getUser?.(targetId);
+    const res = await serverRequest("/api/flames", "POST", {
+        userId: me.id,
+        targetId,
+        userName: me.globalName || me.username || "",
+        targetName: target?.globalName || target?.username || "",
+        who,
+        source,
+        day,
+        requireBothSides: settings.store.requireBothSides
+    });
+
+    if (res?.ok && res.data?.ok && res.data.flame) {
+        const f = res.data.flame;
+        serverSyncedIds.add(targetId);
+        flamesCache[targetId] = {
+            streak: Math.max(0, Number(f.streak) || 0),
+            lastCompletedDay: f.lastCompletedDay ?? null,
+            meTodayDay: f.meTodayDay ?? null,
+            themTodayDay: f.themTodayDay ?? null,
+            lastActivityAt: Number(f.lastActivityAt) || Date.now(),
+            lastSource: f.lastSource === "talk" ? "talk" : source,
+            restoredByAdmin: Boolean(f.restoredByAdmin)
+        };
+        notifyListeners();
+        scheduleSave();
     }
 }
 
@@ -259,6 +393,9 @@ function recordInteraction(
         flamesCache[userId] = rec;
         notifyListeners();
         scheduleSave();
+        if (!allowOlderSeed) {
+            void pushInteractionToServer(userId, who, source, day);
+        }
     }
 }
 
@@ -305,8 +442,8 @@ function evaluateFlame(userId?: string): FlameEvaluation | null {
         };
     }
 
-    // 3. Strict 2-way mode where one side already wrote today (starting Day 1)
-    if (requireBoth && (rec.meTodayDay === today || rec.themTodayDay === today)) {
+    // 3. Optional starting indicator on Day 1 if enabled in settings
+    if (settings.store.showStartingHint && requireBoth && (rec.meTodayDay === today || rec.themTodayDay === today)) {
         const meDone = rec.meTodayDay === today;
         return {
             state: "starting",
@@ -354,17 +491,6 @@ function bootstrapFromCachedHistory() {
                 else entry.them = true;
                 if (ts > entry.lastAt) entry.lastAt = ts;
                 dayRoles.set(day, entry);
-            }
-
-            // Fallback to channel.lastMessageId if no messages are loaded in MessageStore yet
-            if (dayRoles.size === 0 && channel.lastMessageId) {
-                const lastTs = getSnowflakeTimestamp(channel.lastMessageId);
-                if (lastTs) {
-                    const lastDay = getDayKey(new Date(lastTs));
-                    if (lastDay === today || lastDay === yesterday) {
-                        dayRoles.set(lastDay, { me: true, them: true, lastAt: lastTs });
-                    }
-                }
             }
 
             if (dayRoles.size === 0) continue;
@@ -634,6 +760,7 @@ export default definePlugin({
     flux: {
         async CONNECTION_OPEN() {
             await ensureCacheLoaded();
+            await fetchFlamesFromServer();
             bootstrapFromCachedHistory();
             scanCurrentVoiceTalk();
         },
@@ -664,10 +791,12 @@ export default definePlugin({
 
     async start() {
         await ensureCacheLoaded();
+        await fetchFlamesFromServer();
         bootstrapFromCachedHistory();
         scanCurrentVoiceTalk();
 
         talkPollTimer = setInterval(scanCurrentVoiceTalk, 5000);
+        syncTimer = setInterval(fetchFlamesFromServer, 45000);
         midnightRefreshTimer = setInterval(notifyListeners, 60000);
     },
 
@@ -675,6 +804,10 @@ export default definePlugin({
         if (talkPollTimer) {
             clearInterval(talkPollTimer);
             talkPollTimer = null;
+        }
+        if (syncTimer) {
+            clearInterval(syncTimer);
+            syncTimer = null;
         }
         if (midnightRefreshTimer) {
             clearInterval(midnightRefreshTimer);

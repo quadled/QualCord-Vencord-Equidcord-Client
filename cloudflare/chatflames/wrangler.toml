@@ -1,0 +1,7 @@
+name = "qualcord-chatflames"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "public"
+
+# Auf Cloudflare Pages im Dashboard konfigurieren:
+# 1. KV Namespace Binding: FLAMES_KV
+# 2. Environment Variable (Secret): ADMIN_PASSWORD

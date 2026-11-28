@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Qualcord ChatFlames • Admin Dashboard</title>
+    <style>
+        :root {
+            --bg: #0d0e11;
+            --card: #15171c;
+            --card-2: #1c1f26;
+            --border: #262a34;
+            --text: #f2f3f5;
+            --muted: #949ba4;
+            --accent: #5865f2;
+            --flame: #ff7a00;
+            --flame-red: #ff4500;
+            --green: #23a55a;
+            --danger: #da373c;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+            background: radial-gradient(circle at top right, rgba(255, 122, 0, 0.08), transparent 40%), var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 28px 20px 60px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #ff7a00, #ff4500);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 0 20px rgba(255, 122, 0, 0.35);
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .brand p {
+            margin: 2px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .stat-value {
+            margin-top: 6px;
+            font-size: 26px;
+            font-weight: 800;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--card-2);
+            color: var(--text);
+            font-size: 13.5px;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--flame);
+        }
+
+        button {
+            height: 38px;
+            padding: 0 16px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: filter 0.15s ease, transform 0.1s ease;
+        }
+
+        button:hover { filter: brightness(1.08); }
+        button:active { transform: scale(0.98); }
+
+        .btn-flame {
+            background: linear-gradient(135deg, #ff7a00, #ff4500);
+            color: #fff;
+        }
+
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+        .btn-danger { background: rgba(218, 55, 60, 0.18); color: #ff7b7e; border: 1px solid rgba(218, 55, 60, 0.35); }
+        .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            align-items: center;
+        }
+
+        .toolbar input { max-width: 300px; }
+        .toolbar select { max-width: 190px; }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        th {
+            font-size: 11.5px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 9999px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .pill-active { background: rgba(255, 122, 0, 0.18); color: #ffa348; border: 1px solid rgba(255, 122, 0, 0.4); }
+        .pill-expiring { background: rgba(255, 69, 0, 0.18); color: #ff7c5c; border: 1px solid rgba(255, 69, 0, 0.45); }
+        .pill-expired { background: rgba(148, 155, 164, 0.12); color: var(--muted); border: 1px solid var(--border); }
+        .pill-admin { background: rgba(88, 101, 242, 0.2); color: #a3adff; border: 1px solid rgba(88, 101, 242, 0.4); margin-left: 6px; }
+
+        .user-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .user-id {
+            font-family: Consolas, monospace;
+            font-size: 11.5px;
+            color: var(--muted);
+        }
+
+        .actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .login-box {
+            max-width: 420px;
+            margin: 80px auto;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            background: var(--card-2);
+            border: 1px solid var(--border);
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+            display: none;
+            z-index: 99;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="topbar">
+            <div class="brand">
+                <div class="brand-icon">🔥</div>
+                <div>
+                    <h1>Qualcord ChatFlames Admin</h1>
+                    <p id="healthText">Verbinde mit Cloudflare Pages...</p>
+                </div>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <button id="btnRefresh" class="btn-secondary hidden">Aktualisieren</button>
+                <button id="btnLogout" class="btn-danger hidden">Abmelden</button>
+            </div>
+        </div>
+
+        <!-- Login Screen -->
+        <div id="loginView" class="card login-box">
+            <h2 style="margin-top:0; font-size:18px;">Admin-Anmeldung</h2>
+            <p style="color:var(--muted); font-size:13px; margin-bottom:16px;">
+                Gib das in Cloudflare Pages hinterlegte <code>ADMIN_PASSWORD</code> ein, um Nutzer-Flammen zu verwalten, zu geben oder wiederherzustellen.
+            </p>
+            <label for="adminPasswordInput">Admin-Passwort</label>
+            <input id="adminPasswordInput" type="password" placeholder="ADMIN_PASSWORD eingeben..." />
+            <div style="margin-top:14px; display:flex; gap:10px;">
+                <button id="btnLogin" class="btn-flame" style="width:100%;">Dashboard öffnen</button>
+            </div>
+            <p id="loginError" style="color:#ff7b7e; font-size:12.5px; margin-top:10px;"></p>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div id="dashboardView" class="hidden">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Gesamt-Paare</div>
+                    <div class="stat-value" id="statTotal">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">🔥 Heute Aktiv</div>
+                    <div class="stat-value" style="color:#ff9436;" id="statActive">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">⏳ Löscht bald aus</div>
+                    <div class="stat-value" style="color:#ff6b4a;" id="statExpiring">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">🏆 Höchste Flamme</div>
+                    <div class="stat-value" style="color:#ffd166;" id="statBest">0</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="margin:0 0 14px; font-size:16px;">🔥 Flamme geben oder wiederherstellen</h2>
+                <form id="giveFlameForm" class="form-grid">
+                    <div>
+                        <label for="fUser1">User 1 Discord-ID</label>
+                        <input id="fUser1" type="text" placeholder="z. B. 398695252317306910" required />
+                    </div>
+                    <div>
+                        <label for="fUser1Name">User 1 Name (optional)</label>
+                        <input id="fUser1Name" type="text" placeholder="z. B. quadled" />
+                    </div>
+                    <div>
+                        <label for="fUser2">User 2 Discord-ID</label>
+                        <input id="fUser2" type="text" placeholder="z. B. 1196761016332202001" required />
+                    </div>
+                    <div>
+                        <label for="fUser2Name">User 2 Name (optional)</label>
+                        <input id="fUser2Name" type="text" placeholder="z. B. rquadled" />
+                    </div>
+                    <div>
+                        <label for="fStreak">Flammen-Tage</label>
+                        <input id="fStreak" type="number" min="1" max="99999" value="1" required />
+                    </div>
+                    <div>
+                        <label for="fDayMode">Status</label>
+                        <select id="fDayMode">
+                            <option value="today">Heute direkt aktiv (🔥)</option>
+                            <option value="yesterday">Ab gestern / warnt (⏳)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn-flame" style="width:100%;">Speichern / Geben</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="toolbar">
+                    <input id="searchInput" type="search" placeholder="Suche nach Discord-ID oder Namen..." />
+                    <select id="filterSelect">
+                        <option value="all">Alle Status</option>
+                        <option value="active">🔥 Heute aktiv</option>
+                        <option value="expiring">⏳ Löscht bald aus</option>
+                        <option value="expired">💀 Erloschen</option>
+                    </select>
+                    <span style="color:var(--muted); font-size:12px; margin-left:auto;" id="syncHint"></span>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User A</th>
+                                <th>User B</th>
+                                <th>Flamme</th>
+                                <th>Status</th>
+                                <th>Letzter Tag</th>
+                                <th>Quelle</th>
+                                <th>Aktionen</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pairsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const STORAGE_PASS = "qualcord_chatflames_admin_pw";
+        let adminPassword = sessionStorage.getItem(STORAGE_PASS) || "";
+        let allPairs = [];
+
+        function getLocalDay(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        }
+
+        function showToast(msg, isError = false) {
+            const el = document.getElementById("toast");
+            el.textContent = msg;
+            el.style.borderColor = isError ? "#da373c" : "#ff7a00";
+            el.style.display = "block";
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 3200);
+        }
+
+        function classifyPair(pair) {
+            const today = getLocalDay(0);
+            const yesterday = getLocalDay(-1);
+            if (pair.streak >= 1 && pair.lastCompletedDay >= today) return "active";
+            if (pair.streak >= 1 && pair.lastCompletedDay === yesterday) return "expiring";
+            return "expired";
+        }
+
+        async function checkHealth() {
+            try {
+                const res = await fetch("/api/health");
+                const data = await res.json();
+                const el = document.getElementById("healthText");
+                if (!data.kvBound) {
+                    el.textContent = "Warnung: KV Namespace Binding 'FLAMES_KV' fehlt noch!";
+                    el.style.color = "#ff7b7e";
+                } else if (!data.adminConfigured) {
+                    el.textContent = "Warnung: Env-Variable 'ADMIN_PASSWORD' fehlt noch!";
+                    el.style.color = "#ffb84d";
+                } else {
+                    el.textContent = `Server bereit • Sync URL fuer Qualcord: ${location.origin}`;
+                    el.style.color = "#949ba4";
+                }
+            } catch {
+                document.getElementById("healthText").textContent = "Server nicht erreichbar";
+            }
+        }
+
+        async function loadPairs() {
+            const res = await fetch("/api/admin", {
+                headers: { "X-Admin-Password": adminPassword }
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || `HTTP ${res.status}`);
+            }
+            allPairs = Array.isArray(data.pairs) ? data.pairs : [];
+            document.getElementById("syncHint").textContent = `Plugin Sync-URL: ${location.origin}`;
+            renderTable();
+        }
+
+        function escapeHtml(s) {
+            return String(s || "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
+        }
+
+        function renderTable() {
+            const q = document.getElementById("searchInput").value.trim().toLowerCase();
+            const filter = document.getElementById("filterSelect").value;
+
+            let activeCount = 0, expiringCount = 0, bestStreak = 0;
+            for (const p of allPairs) {
+                const st = classifyPair(p);
+                if (st === "active") activeCount++;
+                if (st === "expiring") expiringCount++;
+                if ((p.streak || 0) > bestStreak) bestStreak = p.streak || 0;
+            }
+
+            document.getElementById("statTotal").textContent = String(allPairs.length);
+            document.getElementById("statActive").textContent = String(activeCount);
+            document.getElementById("statExpiring").textContent = String(expiringCount);
+            document.getElementById("statBest").textContent = String(bestStreak);
+
+            const filtered = allPairs.filter(p => {
+                const st = classifyPair(p);
+                if (filter !== "all" && st !== filter) return false;
+                if (!q) return true;
+                return [p.user1Id, p.user2Id, p.user1Name, p.user2Name].some(v => String(v || "").toLowerCase().includes(q));
+            });
+
+            const tbody = document.getElementById("pairsTableBody");
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:28px;">Keine Flammen-Paare gefunden.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => {
+                const st = classifyPair(p);
+                const statusBadge = st === "active"
+                    ? `<span class="pill pill-active">🔥 Aktiv</span>`
+                    : st === "expiring"
+                        ? `<span class="pill pill-expiring">⏳ Löscht aus</span>`
+                        : `<span class="pill pill-expired">💀 Erloschen</span>`;
+                const adminTag = p.restoredByAdmin ? `<span class="pill pill-admin">Admin</span>` : "";
+
+                return `
+                    <tr>
+                        <td>
+                            <div class="user-cell">
+                                <strong>${escapeHtml(p.user1Name || "Unbekannt")}</strong>
+                                <span class="user-id">${escapeHtml(p.user1Id)}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="user-cell">
+                                <strong>${escapeHtml(p.user2Name || "Unbekannt")}</strong>
+                                <span class="user-id">${escapeHtml(p.user2Id)}</span>
+                            </div>
+                        </td>
+                        <td><strong style="font-size:15px; color:#ffa348;">🔥 ${p.streak}</strong></td>
+                        <td>${statusBadge}${adminTag}</td>
+                        <td>${escapeHtml(p.lastCompletedDay || "-")}</td>
+                        <td>${p.lastSource === "talk" ? "🎙️ Talk" : "💬 Chat"}</td>
+                        <td>
+                            <div class="actions">
+                                <button type="button" class="btn-secondary btn-sm" data-action="plus1" data-u1="${escapeHtml(p.user1Id)}" data-u2="${escapeHtml(p.user2Id)}">+1 Tag</button>
+                                <button type="button" class="btn-primary btn-sm" data-action="restore" data-u1="${escapeHtml(p.user1Id)}" data-u2="${escapeHtml(p.user2Id)}">Retten</button>
+                                <button type="button" class="btn-secondary btn-sm" data-action="edit" data-u1="${escapeHtml(p.user1Id)}" data-n1="${escapeHtml(p.user1Name)}" data-u2="${escapeHtml(p.user2Id)}" data-n2="${escapeHtml(p.user2Name)}" data-streak="${p.streak}">Bearbeiten</button>
+                                <button type="button" class="btn-danger btn-sm" data-action="delete" data-u1="${escapeHtml(p.user1Id)}" data-u2="${escapeHtml(p.user2Id)}">Löschen</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        async function adminAction(payload) {
+            const res = await fetch("/api/admin", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Admin-Password": adminPassword
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            await loadPairs();
+            return data;
+        }
+
+        window.adminRestore = async (user1Id, user2Id, addDays) => {
+            try {
+                await adminAction({ action: "restore", user1Id, user2Id, addDays, dayMode: "today", day: getLocalDay(0) });
+                showToast(addDays > 0 ? `Flamme um +${addDays} Tag(e) erhoeht!` : "Flamme wiederhergestellt!");
+            } catch (e) {
+                showToast(e.message, true);
+            }
+        };
+
+        window.adminDelete = async (user1Id, user2Id) => {
+            if (!confirm(`Flamme zwischen ${user1Id} und ${user2Id} wirklich loeschen?`)) return;
+            try {
+                await adminAction({ action: "delete", user1Id, user2Id });
+                showToast("Flamme geloescht.");
+            } catch (e) {
+                showToast(e.message, true);
+            }
+        };
+
+        window.fillEditForm = (u1, n1, u2, n2, streak) => {
+            document.getElementById("fUser1").value = u1;
+            document.getElementById("fUser1Name").value = n1;
+            document.getElementById("fUser2").value = u2;
+            document.getElementById("fUser2Name").value = n2;
+            document.getElementById("fStreak").value = Math.max(1, streak || 1);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        async function tryLogin(pw) {
+            adminPassword = pw.trim();
+            document.getElementById("loginError").textContent = "";
+            try {
+                await loadPairs();
+                sessionStorage.setItem(STORAGE_PASS, adminPassword);
+                document.getElementById("loginView").classList.add("hidden");
+                document.getElementById("dashboardView").classList.remove("hidden");
+                document.getElementById("btnRefresh").classList.remove("hidden");
+                document.getElementById("btnLogout").classList.remove("hidden");
+            } catch (e) {
+                adminPassword = "";
+                sessionStorage.removeItem(STORAGE_PASS);
+                document.getElementById("loginError").textContent = e.message;
+            }
+        }
+
+        document.getElementById("btnLogin").addEventListener("click", () => {
+            tryLogin(document.getElementById("adminPasswordInput").value);
+        });
+
+        document.getElementById("adminPasswordInput").addEventListener("keydown", e => {
+            if (e.key === "Enter") tryLogin(e.target.value);
+        });
+
+        document.getElementById("btnRefresh").addEventListener("click", () => {
+            loadPairs().then(() => showToast("Aktualisiert")).catch(e => showToast(e.message, true));
+        });
+
+        document.getElementById("btnLogout").addEventListener("click", () => {
+            sessionStorage.removeItem(STORAGE_PASS);
+            location.reload();
+        });
+
+        document.getElementById("giveFlameForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                await adminAction({
+                    action: "set",
+                    user1Id: document.getElementById("fUser1").value.trim(),
+                    user1Name: document.getElementById("fUser1Name").value.trim(),
+                    user2Id: document.getElementById("fUser2").value.trim(),
+                    user2Name: document.getElementById("fUser2Name").value.trim(),
+                    streak: Number(document.getElementById("fStreak").value),
+                    dayMode: document.getElementById("fDayMode").value,
+                    day: getLocalDay(0)
+                });
+                showToast("Flamme gespeichert & fuer beide Nutzer synchronisiert!");
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        });
+
+        document.getElementById("pairsTableBody").addEventListener("click", e => {
+            const btn = e.target.closest("button[data-action]");
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const u1 = btn.dataset.u1 || "";
+            const u2 = btn.dataset.u2 || "";
+            if (action === "plus1") adminRestore(u1, u2, 1);
+            else if (action === "restore") adminRestore(u1, u2, 0);
+            else if (action === "delete") adminDelete(u1, u2);
+            else if (action === "edit") fillEditForm(u1, btn.dataset.n1 || "", u2, btn.dataset.n2 || "", Number(btn.dataset.streak || 1));
+        });
+
+        document.getElementById("searchInput").addEventListener("input", renderTable);
+        document.getElementById("filterSelect").addEventListener("change", renderTable);
+
+        checkHealth();
+        if (adminPassword) {
+            tryLogin(adminPassword);
+        }
+    </script>
+</body>
+</html>
