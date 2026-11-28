@@ -542,6 +542,10 @@
         if (adminPassword) {
             tryLogin(adminPassword);
         }
+        setInterval(() => {
+            if (!adminPassword || document.getElementById("dashboardView").classList.contains("hidden")) return;
+            loadPairs().catch(() => {});
+        }, 5000);
     </script>
 </body>
 </html>

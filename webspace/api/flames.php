@@ -79,33 +79,47 @@ if ($method === 'POST') {
         $changed = ($existing === null);
         $now = round(microtime(true) * 1000);
 
-        // Initial migration seed from client cache if server has no record yet
-        if ($existing === null && ($body['action'] ?? '') === 'seed') {
-            $rec['user1Name'] = $firstIsA ? $userName : $targetName;
-            $rec['user2Name'] = $firstIsA ? $targetName : $userName;
+        // Initial migration seed from client cache (creates or upgrades non-admin record)
+        if (($body['action'] ?? '') === 'seed') {
             $seedStreak = max(0, intval($body['streak'] ?? 0));
             $seedLastDay = isValidDay($body['lastCompletedDay'] ?? null) ? $body['lastCompletedDay'] : null;
             $seedMeToday = isValidDay($body['meTodayDay'] ?? null) ? $body['meTodayDay'] : null;
             $seedThemToday = isValidDay($body['themTodayDay'] ?? null) ? $body['themTodayDay'] : null;
 
-            $rec['user1TodayDay'] = $firstIsA ? $seedMeToday : $seedThemToday;
-            $rec['user2TodayDay'] = $firstIsA ? $seedThemToday : $seedMeToday;
-            $rec['streak'] = $seedStreak;
-            $rec['lastCompletedDay'] = $seedLastDay;
-            $rec['lastActivityAt'] = $now;
-            $rec['lastSource'] = $source;
-            $rec['updatedAt'] = $now;
+            $canUpgrade = $existing === null
+                || (!$rec['restoredByAdmin']
+                    && $seedStreak > $rec['streak']
+                    && strcmp((string)$seedLastDay, (string)$rec['lastCompletedDay']) >= 0);
 
-            $store['pairs'][$key] = $rec;
-            $rev = bumpUserRevisions($store, [$user1Id, $user2Id], $now);
-            $dirty = true;
+            if ($canUpgrade) {
+                if ($firstIsA) {
+                    if ($userName !== '') $rec['user1Name'] = $userName;
+                    if ($targetName !== '') $rec['user2Name'] = $targetName;
+                    if ($seedMeToday !== null) $rec['user1TodayDay'] = $seedMeToday;
+                    if ($seedThemToday !== null) $rec['user2TodayDay'] = $seedThemToday;
+                } else {
+                    if ($targetName !== '') $rec['user1Name'] = $targetName;
+                    if ($userName !== '') $rec['user2Name'] = $userName;
+                    if ($seedThemToday !== null) $rec['user1TodayDay'] = $seedThemToday;
+                    if ($seedMeToday !== null) $rec['user2TodayDay'] = $seedMeToday;
+                }
+                $rec['streak'] = $seedStreak;
+                $rec['lastCompletedDay'] = $seedLastDay;
+                $rec['lastActivityAt'] = $now;
+                $rec['lastSource'] = $source;
+                $rec['updatedAt'] = $now;
 
-            return [
-                'ok' => true,
-                'rev' => $rev,
-                'flame' => toUserPerspective($rec, $userId),
-                'serverTime' => $now,
-            ];
+                $store['pairs'][$key] = $rec;
+                $rev = bumpUserRevisions($store, [$user1Id, $user2Id], $now);
+                $dirty = true;
+
+                return [
+                    'ok' => true,
+                    'rev' => $rev,
+                    'flame' => toUserPerspective($rec, $userId),
+                    'serverTime' => $now,
+                ];
+            }
         }
 
         if ($firstIsA) {

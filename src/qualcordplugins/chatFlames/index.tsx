@@ -247,6 +247,18 @@ async function fetchFlamesFromServer(force = false) {
             };
 
             const local = flamesCache[otherId];
+            const localIsNewerOrHigher = Boolean(
+                local
+                && !nextRec.restoredByAdmin
+                && local.streak > nextRec.streak
+                && (local.lastCompletedDay ?? "") >= (nextRec.lastCompletedDay ?? "")
+            );
+
+            if (localIsNewerOrHigher && !seededToServerIds.has(otherId)) {
+                void seedLocalFlameToServer(otherId, local);
+                continue;
+            }
+
             const differs = !local
                 || local.streak !== nextRec.streak
                 || local.lastCompletedDay !== nextRec.lastCompletedDay
@@ -276,11 +288,10 @@ async function fetchFlamesFromServer(force = false) {
             serverSyncedIds.add(id);
         }
 
-        // Upload local flames that do not exist on the Webspace yet (e.g. from before switching server)
+        // Upload local flames that do not exist on the Webspace yet
         for (const [localId, localRec] of Object.entries(flamesCache)) {
             if (seenFromServer.has(localId) || serverSyncedIds.has(localId) || seededToServerIds.has(localId)) continue;
             if (!evaluateFlame(localId)) continue;
-            seededToServerIds.add(localId);
             void seedLocalFlameToServer(localId, localRec);
         }
 
@@ -328,6 +339,7 @@ async function seedLocalFlameToServer(targetId: string, rec: FlameRecord) {
     });
 
     if (res?.ok && res.data?.ok && res.data.flame) {
+        seededToServerIds.add(targetId);
         serverSyncedIds.add(targetId);
         if (typeof res.data.rev === "string" && res.data.rev) {
             lastServerRev = res.data.rev;
@@ -404,8 +416,22 @@ async function ensureCacheLoaded() {
         const stored = await DataStore.get<Record<string, FlameRecord>>(STORAGE_KEY);
         if (stored && typeof stored === "object") {
             flamesCache = { ...stored };
-            notifyListeners();
         }
+        const legacy = await DataStore.get<Record<string, FlameRecord>>("Qualcord_ChatFlames_v1");
+        if (legacy && typeof legacy === "object") {
+            for (const [uid, rec] of Object.entries(legacy)) {
+                if (!rec || typeof rec !== "object") continue;
+                // Only migrate real multi-day streaks or genuine mutual entries from v1
+                const isMutual = Boolean(rec.meTodayDay && rec.themTodayDay && rec.meTodayDay === rec.themTodayDay);
+                if (rec.streak >= 2 || isMutual) {
+                    const cur = flamesCache[uid];
+                    if (!cur || rec.streak > cur.streak) {
+                        flamesCache[uid] = rec;
+                    }
+                }
+            }
+        }
+        notifyListeners();
     } catch {}
 }
 
