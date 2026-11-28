@@ -403,19 +403,17 @@ function recordInteraction(
     }
 
     let changed = false;
+    let shouldPushToServer = false;
+
     if ((who === "me" || who === "both") && rec.meTodayDay !== day) {
         rec.meTodayDay = day;
         changed = true;
+        shouldPushToServer = true;
     }
     if ((who === "them" || who === "both") && rec.themTodayDay !== day) {
         rec.themTodayDay = day;
         changed = true;
-    }
-
-    if (timestampMs > rec.lastActivityAt) {
-        rec.lastActivityAt = timestampMs;
-        rec.lastSource = source;
-        changed = true;
+        shouldPushToServer = true;
     }
 
     const completed = isDayCompleted(rec, day, settings.store.mutualFlames);
@@ -424,13 +422,20 @@ function recordInteraction(
         rec.lastCompletedDay = day;
         rec.restoredByAdmin = false;
         changed = true;
+        shouldPushToServer = true;
+    }
+
+    if (shouldPushToServer && timestampMs > rec.lastActivityAt) {
+        rec.lastActivityAt = timestampMs;
+        rec.lastSource = source;
+        changed = true;
     }
 
     if (changed) {
         flamesCache[userId] = rec;
         notifyListeners();
         scheduleSave();
-        if (!allowOlderSeed) {
+        if (!allowOlderSeed && shouldPushToServer) {
             void pushInteractionToServer(userId, who, source, day);
         }
     }

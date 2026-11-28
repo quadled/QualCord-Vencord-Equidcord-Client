@@ -81,9 +81,13 @@ export async function onRequestPost({ request, env }) {
     }
 
     // If streak was broken before yesterday, reset before updating today
+    let changed = !existing;
     if (rec.lastCompletedDay && rec.lastCompletedDay !== day && rec.lastCompletedDay < prevDay) {
-        rec.streak = 0;
-        rec.restoredByAdmin = false;
+        if (rec.streak !== 0 || rec.restoredByAdmin) {
+            rec.streak = 0;
+            rec.restoredByAdmin = false;
+            changed = true;
+        }
     }
 
     // If a prior legacy 1-sided record had streak=1 today with only one side, keep it as Day-1 start until both write
@@ -92,23 +96,20 @@ export async function onRequestPost({ request, env }) {
         if (!bothDone) {
             rec.streak = 0;
             rec.lastCompletedDay = null;
+            changed = true;
         }
     }
 
     if (who === "both") {
-        rec.user1TodayDay = day;
-        rec.user2TodayDay = day;
+        if (rec.user1TodayDay !== day) { rec.user1TodayDay = day; changed = true; }
+        if (rec.user2TodayDay !== day) { rec.user2TodayDay = day; changed = true; }
     } else if ((who === "me" && firstIsA) || (who === "them" && !firstIsA)) {
-        rec.user1TodayDay = day;
+        if (rec.user1TodayDay !== day) { rec.user1TodayDay = day; changed = true; }
     } else {
-        rec.user2TodayDay = day;
+        if (rec.user2TodayDay !== day) { rec.user2TodayDay = day; changed = true; }
     }
 
     const now = Date.now();
-    rec.lastActivityAt = now;
-    rec.lastSource = source;
-    rec.updatedAt = now;
-
     const completed = requireBoth
         ? (rec.user1TodayDay === day && rec.user2TodayDay === day)
         : (rec.user1TodayDay === day || rec.user2TodayDay === day);
@@ -117,7 +118,21 @@ export async function onRequestPost({ request, env }) {
         rec.streak = rec.lastCompletedDay === prevDay ? Math.max(1, rec.streak + 1) : 1;
         rec.lastCompletedDay = day;
         rec.restoredByAdmin = false;
+        changed = true;
     }
+
+    if (!changed) {
+        return json({
+            ok: true,
+            unchanged: true,
+            flame: toUserPerspective(rec, userId),
+            serverTime: now
+        });
+    }
+
+    rec.lastActivityAt = now;
+    rec.lastSource = source;
+    rec.updatedAt = now;
 
     await env.FLAMES_KV.put(key, JSON.stringify(rec));
     const rev = await bumpUserRevisions(env.FLAMES_KV, [user1Id, user2Id], now);
