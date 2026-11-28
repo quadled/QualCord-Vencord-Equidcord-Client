@@ -1,0 +1,134 @@
+.vc-chatflames-avatar-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+}
+
+.vc-chatflames-dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--background-base-lowest, var(--bg-base-tertiary, #111214));
+    box-sizing: content-box;
+    z-index: 4;
+    pointer-events: auto;
+    cursor: help;
+    transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vc-chatflames-dot:hover {
+    transform: scale(1.18);
+}
+
+.vc-chatflames-dot--bottom-left {
+    bottom: -1px;
+    left: -1px;
+}
+
+.vc-chatflames-dot--top-left {
+    top: -1px;
+    left: -1px;
+}
+
+/* Heute aktiv: leuchtend orange */
+.vc-chatflames-dot--active {
+    background: #ff7a00;
+    box-shadow: 0 0 6px rgba(255, 122, 0, 0.75);
+}
+
+/* Noch offen fuer heute (Frueh am Tag): warmes Bernstein */
+.vc-chatflames-dot--pending {
+    background: #ff9f1c;
+    box-shadow: 0 0 4px rgba(255, 159, 28, 0.55);
+}
+
+/* Flamme loescht bald aus / startet halb: pulsierendes Orange-Rot */
+.vc-chatflames-dot--expiring {
+    background: #ff4500;
+    animation: vc-chatflames-pulse 1.5s ease-in-out infinite;
+}
+
+.vc-chatflames-dot--starting {
+    background: #ffa928;
+    animation: vc-chatflames-pulse-soft 2s ease-in-out infinite;
+}
+
+.vc-chatflames-count-pill {
+    position: absolute;
+    left: -4px;
+    bottom: -3px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 9999px;
+    border: 2px solid var(--background-base-lowest, var(--bg-base-tertiary, #111214));
+    box-sizing: content-box;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+    pointer-events: auto;
+    cursor: help;
+}
+
+.vc-chatflames-count-pill--top-left {
+    bottom: auto;
+    top: -3px;
+}
+
+.vc-chatflames-count-pill.vc-chatflames-dot--active {
+    background: #ff7a00;
+}
+
+.vc-chatflames-count-pill.vc-chatflames-dot--pending {
+    background: #ff9f1c;
+}
+
+.vc-chatflames-count-pill.vc-chatflames-dot--expiring {
+    background: #ff4500;
+    animation: vc-chatflames-pulse 1.5s ease-in-out infinite;
+}
+
+.vc-chatflames-count-pill.vc-chatflames-dot--starting {
+    background: #ffa928;
+    animation: vc-chatflames-pulse-soft 2s ease-in-out infinite;
+}
+
+@keyframes vc-chatflames-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 69, 0, 0.85);
+        opacity: 1;
+    }
+    55% {
+        box-shadow: 0 0 0 5px rgba(255, 69, 0, 0);
+        opacity: 0.72;
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 69, 0, 0);
+        opacity: 1;
+    }
+}
+
+@keyframes vc-chatflames-pulse-soft {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 169, 40, 0.75);
+        opacity: 0.95;
+    }
+    55% {
+        box-shadow: 0 0 0 4px rgba(255, 169, 40, 0);
+        opacity: 0.7;
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 169, 40, 0);
+        opacity: 0.95;
+    }
+}

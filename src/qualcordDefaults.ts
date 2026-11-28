@@ -28,6 +28,7 @@ export const SYSTEM_DEFAULT_PLUGIN_IDS: string[] = [
     "QualQuester",
     "AppleBootScreen",
     "ValidUser",
+    "ChatFlames",
 ];
 
 /**
