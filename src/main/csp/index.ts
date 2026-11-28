@@ -53,8 +53,6 @@ export const CspPolicies: PolicyMap = {
     "cdn.jsdelivr.net": ImageScriptsAndCssSrc,
 
     // Function Specific
-    "*.pages.dev": ConnectSrc, // Cloudflare Pages (e.g. ChatFlames sync server)
-    "*.workers.dev": ConnectSrc, // Cloudflare Workers
     "api.github.com": ConnectSrc, // used for updating Vencord itself
     "ws.audioscrobbler.com": ConnectSrc, // Last.fm API
     "musicbrainz.org": ConnectSrc,

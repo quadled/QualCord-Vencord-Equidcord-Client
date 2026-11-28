@@ -28,11 +28,7 @@
             min-height: 100vh;
         }
 
-        .container {
-            max-width: 1120px;
-            margin: 0 auto;
-            padding: 28px 20px 60px;
-        }
+        .container { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
 
         .topbar {
             display: flex;
@@ -45,11 +41,7 @@
             border-bottom: 1px solid var(--border);
         }
 
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
+        .brand { display: flex; align-items: center; gap: 14px; }
 
         .brand-icon {
             width: 44px;
@@ -63,17 +55,8 @@
             box-shadow: 0 0 20px rgba(255, 122, 0, 0.35);
         }
 
-        .brand h1 {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 800;
-        }
-
-        .brand p {
-            margin: 2px 0 0;
-            color: var(--muted);
-            font-size: 13px;
-        }
+        .brand h1 { margin: 0; font-size: 20px; font-weight: 800; }
+        .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 
         .card {
             background: var(--card);
@@ -97,18 +80,8 @@
             padding: 16px 18px;
         }
 
-        .stat-label {
-            font-size: 12px;
-            color: var(--muted);
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
-
-        .stat-value {
-            margin-top: 6px;
-            font-size: 26px;
-            font-weight: 800;
-        }
+        .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .stat-value { margin-top: 6px; font-size: 26px; font-weight: 800; }
 
         .form-grid {
             display: grid;
@@ -117,13 +90,7 @@
             align-items: end;
         }
 
-        label {
-            display: block;
-            font-size: 12px;
-            color: var(--muted);
-            margin-bottom: 6px;
-            font-weight: 600;
-        }
+        label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
 
         input, select {
             width: 100%;
@@ -137,9 +104,7 @@
             outline: none;
         }
 
-        input:focus, select:focus {
-            border-color: var(--flame);
-        }
+        input:focus, select:focus { border-color: var(--flame); }
 
         button {
             height: 38px;
@@ -155,88 +120,31 @@
         button:hover { filter: brightness(1.08); }
         button:active { transform: scale(0.98); }
 
-        .btn-flame {
-            background: linear-gradient(135deg, #ff7a00, #ff4500);
-            color: #fff;
-        }
-
+        .btn-flame { background: linear-gradient(135deg, #ff7a00, #ff4500); color: #fff; }
         .btn-primary { background: var(--accent); color: #fff; }
         .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
         .btn-danger { background: rgba(218, 55, 60, 0.18); color: #ff7b7e; border: 1px solid rgba(218, 55, 60, 0.35); }
         .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
 
-        .toolbar {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 14px;
-            align-items: center;
-        }
-
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
         .toolbar input { max-width: 300px; }
         .toolbar select { max-width: 190px; }
+        .table-wrap { overflow-x: auto; }
 
-        .table-wrap {
-            overflow-x: auto;
-        }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        th { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-
-        th, td {
-            text-align: left;
-            padding: 12px 10px;
-            border-bottom: 1px solid var(--border);
-            vertical-align: middle;
-        }
-
-        th {
-            font-size: 11.5px;
-            color: var(--muted);
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
-
-        .pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 3px 9px;
-            border-radius: 9999px;
-            font-size: 11.5px;
-            font-weight: 700;
-        }
-
+        .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 9999px; font-size: 11.5px; font-weight: 700; }
         .pill-active { background: rgba(255, 122, 0, 0.18); color: #ffa348; border: 1px solid rgba(255, 122, 0, 0.4); }
         .pill-expiring { background: rgba(255, 69, 0, 0.18); color: #ff7c5c; border: 1px solid rgba(255, 69, 0, 0.45); }
         .pill-expired { background: rgba(148, 155, 164, 0.12); color: var(--muted); border: 1px solid var(--border); }
         .pill-admin { background: rgba(88, 101, 242, 0.2); color: #a3adff; border: 1px solid rgba(88, 101, 242, 0.4); margin-left: 6px; }
 
-        .user-cell {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .user-id {
-            font-family: Consolas, monospace;
-            font-size: 11.5px;
-            color: var(--muted);
-        }
-
-        .actions {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-
-        .login-box {
-            max-width: 420px;
-            margin: 80px auto;
-        }
+        .user-cell { display: flex; flex-direction: column; gap: 2px; }
+        .user-id { font-family: Consolas, monospace; font-size: 11.5px; color: var(--muted); }
+        .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .login-box { max-width: 420px; margin: 80px auto; }
 
         .toast {
             position: fixed;
@@ -263,7 +171,7 @@
                 <div class="brand-icon">🔥</div>
                 <div>
                     <h1>Qualcord ChatFlames Admin</h1>
-                    <p id="healthText">Verbinde mit Cloudflare Pages...</p>
+                    <p id="healthText">Verbinde mit Webspace-Backend...</p>
                 </div>
             </div>
             <div style="display:flex; gap:10px; align-items:center;">
@@ -272,11 +180,10 @@
             </div>
         </div>
 
-        <!-- Login Screen -->
         <div id="loginView" class="card login-box">
             <h2 style="margin-top:0; font-size:18px;">Admin-Anmeldung</h2>
             <p style="color:var(--muted); font-size:13px; margin-bottom:16px;">
-                Gib das in Cloudflare Pages hinterlegte <code>ADMIN_PASSWORD</code> ein, um Nutzer-Flammen zu verwalten, zu geben oder wiederherzustellen.
+                Gib das in <code>config.php</code> eingetragene <code>ADMIN_PASSWORD</code> ein, um Nutzer-Flammen zu verwalten, zu geben oder wiederherzustellen.
             </p>
             <label for="adminPasswordInput">Admin-Passwort</label>
             <input id="adminPasswordInput" type="password" placeholder="ADMIN_PASSWORD eingeben..." />
@@ -286,7 +193,6 @@
             <p id="loginError" style="color:#ff7b7e; font-size:12.5px; margin-top:10px;"></p>
         </div>
 
-        <!-- Main Dashboard -->
         <div id="dashboardView" class="hidden">
             <div class="stats-grid">
                 <div class="stat-card">
@@ -350,7 +256,7 @@
                         <option value="all">Alle Status</option>
                         <option value="active">🔥 Heute aktiv</option>
                         <option value="expiring">⏳ Löscht bald aus</option>
-                        <option value="expired">💀 Erloschen</option>
+                        <option value="expired">💀 Abgelaufen</option>
                     </select>
                     <span style="color:var(--muted); font-size:12px; margin-left:auto;" id="syncHint"></span>
                 </div>
@@ -382,6 +288,10 @@
         let adminPassword = sessionStorage.getItem(STORAGE_PASS) || "";
         let allPairs = [];
 
+        function getBasePath() {
+            return location.href.replace(/[?#].*$/, "").replace(/\/[^/]*$/, "");
+        }
+
         function getLocalDay(offsetDays = 0) {
             const d = new Date();
             d.setDate(d.getDate() + offsetDays);
@@ -411,23 +321,23 @@
                 return JSON.parse(raw);
             } catch {
                 const snippet = raw.slice(0, 120).replace(/\s+/g, " ").trim();
-                throw new Error(`Backend lieferte kein JSON (HTTP ${res.status}): "${snippet}" — Pruefe ob src/worker.js (Workers) bzw. functions/api (Pages) aktiv ist.`);
+                throw new Error(`Backend lieferte kein JSON (HTTP ${res.status}): "${snippet}"`);
             }
         }
 
         async function checkHealth() {
             try {
-                const res = await fetch("/api/health");
+                const res = await fetch("./api/health.php");
                 const data = await readJsonSafe(res);
                 const el = document.getElementById("healthText");
-                if (!data.kvBound) {
-                    el.textContent = "Warnung: KV Namespace Binding 'FLAMES_KV' fehlt noch!";
+                if (!data.storageWritable) {
+                    el.textContent = "Warnung: Ordner data/ auf dem Webspace nicht beschreibbar!";
                     el.style.color = "#ff7b7e";
-                } else if (!data.adminConfigured) {
-                    el.textContent = "Warnung: Env-Variable 'ADMIN_PASSWORD' fehlt noch!";
+                } else if (data.usingDefaultPassword) {
+                    el.textContent = `Verbunden (PHP ${data.phpVersion}) • Bitte Standard-Passwort in config.php aendern!`;
                     el.style.color = "#ffb84d";
                 } else {
-                    el.textContent = `Server bereit • Sync URL fuer Qualcord: ${location.origin}`;
+                    el.textContent = `Webspace bereit (PHP ${data.phpVersion}) • Sync URL: ${getBasePath()}`;
                     el.style.color = "#949ba4";
                 }
             } catch (e) {
@@ -438,15 +348,13 @@
         }
 
         async function loadPairs() {
-            const res = await fetch("/api/admin", {
+            const res = await fetch("./api/admin.php", {
                 headers: { "X-Admin-Password": adminPassword }
             });
             const data = await readJsonSafe(res);
-            if (!res.ok) {
-                throw new Error(data.error || `HTTP ${res.status}`);
-            }
+            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
             allPairs = Array.isArray(data.pairs) ? data.pairs : [];
-            document.getElementById("syncHint").textContent = `Plugin Sync-URL: ${location.origin}`;
+            document.getElementById("syncHint").textContent = `Plugin Sync-URL: ${getBasePath()}`;
             renderTable();
         }
 
@@ -490,7 +398,7 @@
                     ? `<span class="pill pill-active">🔥 Aktiv</span>`
                     : st === "expiring"
                         ? `<span class="pill pill-expiring">⏳ Löscht aus</span>`
-                        : `<span class="pill pill-expired">💀 Erloschen</span>`;
+                        : `<span class="pill pill-expired">🩶 Abgelaufen</span>`;
                 const adminTag = p.restoredByAdmin ? `<span class="pill pill-admin">Admin</span>` : "";
 
                 return `
@@ -525,7 +433,7 @@
         }
 
         async function adminAction(payload) {
-            const res = await fetch("/api/admin", {
+            const res = await fetch("./api/admin.php", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -539,16 +447,16 @@
             return data;
         }
 
-        window.adminRestore = async (user1Id, user2Id, addDays) => {
+        async function adminRestore(user1Id, user2Id, addDays) {
             try {
                 await adminAction({ action: "restore", user1Id, user2Id, addDays, dayMode: "today", day: getLocalDay(0) });
                 showToast(addDays > 0 ? `Flamme um +${addDays} Tag(e) erhoeht!` : "Flamme wiederhergestellt!");
             } catch (e) {
                 showToast(e.message, true);
             }
-        };
+        }
 
-        window.adminDelete = async (user1Id, user2Id) => {
+        async function adminDelete(user1Id, user2Id) {
             if (!confirm(`Flamme zwischen ${user1Id} und ${user2Id} wirklich loeschen?`)) return;
             try {
                 await adminAction({ action: "delete", user1Id, user2Id });
@@ -556,16 +464,16 @@
             } catch (e) {
                 showToast(e.message, true);
             }
-        };
+        }
 
-        window.fillEditForm = (u1, n1, u2, n2, streak) => {
+        function fillEditForm(u1, n1, u2, n2, streak) {
             document.getElementById("fUser1").value = u1;
             document.getElementById("fUser1Name").value = n1;
             document.getElementById("fUser2").value = u2;
             document.getElementById("fUser2Name").value = n2;
             document.getElementById("fStreak").value = Math.max(1, streak || 1);
             window.scrollTo({ top: 0, behavior: "smooth" });
-        };
+        }
 
         async function tryLogin(pw) {
             adminPassword = pw.trim();
@@ -584,18 +492,13 @@
             }
         }
 
-        document.getElementById("btnLogin").addEventListener("click", () => {
-            tryLogin(document.getElementById("adminPasswordInput").value);
-        });
-
+        document.getElementById("btnLogin").addEventListener("click", () => tryLogin(document.getElementById("adminPasswordInput").value));
         document.getElementById("adminPasswordInput").addEventListener("keydown", e => {
             if (e.key === "Enter") tryLogin(e.target.value);
         });
-
         document.getElementById("btnRefresh").addEventListener("click", () => {
             loadPairs().then(() => showToast("Aktualisiert")).catch(e => showToast(e.message, true));
         });
-
         document.getElementById("btnLogout").addEventListener("click", () => {
             sessionStorage.removeItem(STORAGE_PASS);
             location.reload();

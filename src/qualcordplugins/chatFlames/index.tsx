@@ -31,7 +31,7 @@ import type { ReactNode } from "react";
 
 const Native = VencordNative.pluginHelpers.ChatFlames as PluginNative<typeof import("./native")>;
 
-const DEFAULT_SERVER_URL = "https://qualcord-vencord-equidcord-client.onlylala187.workers.dev";
+const DEFAULT_SERVER_URL = "";
 const STORAGE_KEY = "Qualcord_ChatFlames_v2";
 const cl = classNameFactory("vc-chatflames-");
 
@@ -56,7 +56,7 @@ interface FlameEvaluation {
 const settings = definePluginSettings({
     serverUrl: {
         type: OptionType.STRING,
-        description: "Cloudflare Server-URL fuer gemeinsamen Sync & Admin-Dashboard",
+        description: "Webspace Server-URL fuer gemeinsamen Sync & Admin-Dashboard (z. B. https://deine-domain.de/flames)",
         default: DEFAULT_SERVER_URL,
         restartNeeded: false
     },
@@ -172,7 +172,7 @@ function shiftDay(dayKey: string, deltaDays: number): string {
 
 function getServerBaseUrl(): string | null {
     const raw = (settings.store.serverUrl || DEFAULT_SERVER_URL).trim();
-    if (!raw) return null;
+    if (!raw || raw.includes("onlylala187.workers.dev")) return null;
     const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
     return withProto.replace(/\/+$/, "");
 }
@@ -217,7 +217,7 @@ async function fetchFlamesFromServer(force = false) {
     lastPollAt = now;
     try {
         const revParam = !force && lastServerRev ? `&rev=${encodeURIComponent(lastServerRev)}` : "";
-        const res = await serverRequest(`/api/flames?userId=${encodeURIComponent(meId)}${revParam}`, "GET");
+        const res = await serverRequest(`/api/flames.php?userId=${encodeURIComponent(meId)}${revParam}`, "GET");
         if (!res?.ok || !res.data?.ok) return;
 
         if (typeof res.data.rev === "string" && res.data.rev) {
@@ -292,7 +292,7 @@ async function pushInteractionToServer(
     if (!me?.id || !getServerBaseUrl()) return;
 
     const target = UserStore?.getUser?.(targetId);
-    const res = await serverRequest("/api/flames", "POST", {
+    const res = await serverRequest("/api/flames.php", "POST", {
         userId: me.id,
         targetId,
         userName: me.globalName || me.username || "",

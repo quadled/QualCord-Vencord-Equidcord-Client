@@ -1,0 +1,8 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^api/health/?$ api/health.php [L,QSA]
+    RewriteRule ^api/flames/?$ api/flames.php [L,QSA]
+    RewriteRule ^api/admin/?$ api/admin.php [L,QSA]
+</IfModule>
