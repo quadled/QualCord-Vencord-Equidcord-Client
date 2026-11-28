@@ -1,7 +1,11 @@
 name = "qualcord-chatflames"
+main = "src/worker.js"
 compatibility_date = "2026-01-01"
-pages_build_output_dir = "public"
 
-# Auf Cloudflare Pages im Dashboard konfigurieren:
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# In Cloudflare unter Settings -> Variables and Secrets / Bindings konfigurieren:
 # 1. KV Namespace Binding: FLAMES_KV
-# 2. Environment Variable (Secret): ADMIN_PASSWORD
+# 2. Secret / Environment Variable: ADMIN_PASSWORD
