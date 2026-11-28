@@ -306,67 +306,77 @@ function QualcordServerNavButton() {
             >
                 {({ onMouseEnter, onMouseLeave }: any) => (
                     <div
-                        role="button"
-                        tabIndex={0}
-                        onMouseEnter={(e: any) => {
-                            setHovered(true);
-                            onMouseEnter(e);
-                        }}
-                        onMouseLeave={(e: any) => {
-                            setHovered(false);
-                            onMouseLeave(e);
-                        }}
-                        onClick={handleClick}
-                        onContextMenu={handleContextMenu}
                         style={{
                             width: "48px",
                             height: "48px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            borderRadius: "16px",
-                            background: isSelected || hovered
-                                ? "var(--brand-experiment, #5865F2)"
-                                : "var(--background-primary, rgba(255, 255, 255, 0.05))",
-                            color: isSelected || hovered
-                                ? "#FFFFFF"
-                                : "var(--interactive-normal, #dbdee1)",
-                            cursor: "pointer",
-                            transition: "background-color 0.15s ease-out, color 0.15s ease-out, border-radius 0.15s ease-out",
-                            position: "relative",
-                            overflow: "hidden"
+                            position: "relative"
                         }}
                     >
-                        <QualcordLogoIcon
-                            width={28}
-                            height={28}
-                            style={{
-                                transform: hovered ? "scale(1.06)" : "scale(1)",
-                                transition: "transform 0.15s ease-out"
+                        <div
+                            role="button"
+                            tabIndex={0}
+                            onMouseEnter={(e: any) => {
+                                setHovered(true);
+                                onMouseEnter(e);
                             }}
-                        />
+                            onMouseLeave={(e: any) => {
+                                setHovered(false);
+                                onMouseLeave(e);
+                            }}
+                            onClick={handleClick}
+                            onContextMenu={handleContextMenu}
+                            style={{
+                                width: "48px",
+                                height: "48px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                borderRadius: "16px",
+                                background: isSelected || hovered
+                                    ? "var(--brand-experiment, #5865F2)"
+                                    : "var(--background-primary, rgba(255, 255, 255, 0.05))",
+                                color: isSelected || hovered
+                                    ? "#FFFFFF"
+                                    : "var(--interactive-normal, #dbdee1)",
+                                cursor: "pointer",
+                                transition: "background-color 0.15s ease-out, color 0.15s ease-out, border-radius 0.15s ease-out",
+                                position: "relative",
+                                overflow: "hidden"
+                            }}
+                        >
+                            <QualcordLogoIcon
+                                width={28}
+                                height={28}
+                                style={{
+                                    transform: hovered ? "scale(1.06)" : "scale(1)",
+                                    transition: "transform 0.15s ease-out"
+                                }}
+                            />
+                        </div>
 
-                        {/* Mention badge if there are mentions */}
+                        {/* Mention badge rendered outside overflow:hidden so it stays circular like native server badges */}
                         {mentionCount > 0 && !isSelected && (
                             <div
                                 style={{
                                     position: "absolute",
-                                    bottom: "-2px",
-                                    right: "-2px",
+                                    bottom: "-3px",
+                                    right: "-3px",
                                     minWidth: "16px",
                                     height: "16px",
-                                    padding: "0 4px",
-                                    borderRadius: "8px",
-                                    background: "#ED4245",
+                                    padding: mentionCount > 9 ? "0 4px" : "0",
+                                    boxSizing: "content-box",
+                                    borderRadius: "9999px",
+                                    background: "var(--status-danger, #f23f42)",
                                     color: "#FFFFFF",
-                                    fontSize: "11px",
+                                    fontSize: "12px",
+                                    lineHeight: "16px",
                                     fontWeight: 700,
                                     display: "flex",
                                     alignItems: "center",
                                     justifyContent: "center",
-                                    border: "2px solid var(--background-floating, #1e1f22)",
-                                    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.4)",
-                                    pointerEvents: "none"
+                                    border: "3px solid var(--background-base-lowest, var(--bg-base-tertiary, #121214))",
+                                    pointerEvents: "none",
+                                    zIndex: 3
                                 }}
                             >
                                 {mentionCount > 99 ? "99+" : mentionCount}
