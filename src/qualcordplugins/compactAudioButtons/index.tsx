@@ -9,13 +9,17 @@ import { settings as declutterSettings } from "@qualcordplugins/declutter";
 import { Devs } from "@utils/constants";
 import definePlugin from "@utils/types";
 
+import managedStyle from "./styles.css?managed";
+
 const shouldPatchAudioMenus = () => !(isPluginEnabled("Declutter") && declutterSettings.store.removeAudioMenus);
 
 export default definePlugin({
     name: "CompactAudioButtons",
-    description: "Entfernt die Pfeil-Menüs neben Mute und Full Mute, sodass nur die 2 kompakten Audio-Icons angezeigt werden (Rechtsklick öffnet weiterhin die Audio-Einstellungen).",
+    description: "Führt Mute und Full Mute ohne Pfeil-Menüs direkt zu einem kompakten 2-Icon-Block zusammen (Rechtsklick öffnet weiterhin die Audio-Einstellungen).",
     tags: ["Appearance", "Voice", "Customisation"],
     authors: [Devs.Qualcord],
+    enabledByDefault: true,
+    managedStyle,
 
     patches: [
         {
@@ -24,7 +28,7 @@ export default definePlugin({
             replacement: [
                 {
                     match: /(?<=#{intl::MUTE}\),)className:\i\.\i,/,
-                    replace: "",
+                    replace: 'className:"zc-compact-audio zc-compact-mic",',
                 },
                 {
                     match: /,\(0,\i\.jsxs?\)\(\i\.\i,\{.{0,600}#{intl::ACCOUNT_INPUT_OPTIONS}\)\}\)(?=\])/,
@@ -38,7 +42,7 @@ export default definePlugin({
             replacement: [
                 {
                     match: /(?<=#{intl::DEAFEN}\),)className:\i\.\i,/,
-                    replace: "",
+                    replace: 'className:"zc-compact-audio zc-compact-deafen",',
                 },
                 {
                     match: /,\(0,\i\.jsxs?\)\(\i\.\i,\{.{0,650}#{intl::ACCOUNT_OUTPUT_OPTIONS}\)\}\)(?=\])/,

@@ -1,0 +1,49 @@
+div:has(> .zc-compact-mic),
+div:has(> .zc-compact-deafen) {
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    background: transparent !important;
+    flex: 0 0 auto !important;
+}
+
+div:has(> .zc-compact-mic) {
+    margin-right: -3px !important;
+}
+
+div:has(> .zc-compact-deafen) {
+    margin-left: -3px !important;
+}
+
+.zc-compact-audio {
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    transition: background-color 0.15s ease;
+}
+
+.zc-compact-mic {
+    border-radius: 8px 0 0 8px !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+.zc-compact-deafen {
+    border-radius: 0 8px 8px 0 !important;
+}
+
+.zc-compact-audio:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.zc-compact-audio[aria-checked="true"] {
+    background: rgba(242, 63, 66, 0.18) !important;
+}
+
+.zc-compact-audio[aria-checked="true"]:hover {
+    background: rgba(242, 63, 66, 0.28) !important;
+}
