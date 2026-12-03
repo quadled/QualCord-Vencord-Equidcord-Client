@@ -6,7 +6,7 @@
 
 // @ts-nocheck
 /*
- * QualQuester Quest Completer Runner for ZenCord
+ * Questify Quest Completer Runner for ZenCord
  * Powered by ZenCord Client
  */
 
@@ -19,7 +19,7 @@ export function launchQualquester() {
         /* ── config (Safe for users to edit) ────────────────────────── */
 
         const CONFIG = {
-            NAME: "QualQuester",
+            NAME: "Questify",
             VERSION: "v5.0.0",
             THEME: "#7c8cff",
             SUCCESS: "#3BA55C",
@@ -60,6 +60,7 @@ export function launchQualquester() {
         // mutable runtime state lives here, CONFIG stays read-only
         const RUNTIME = {
             running: true,
+            userStopped: false,
             cleanups: new Set(), // tracks active event listeners for safe shutdown
             autoEnroll: savedPrefs.autoEnroll ?? true,
             autoClaim: savedPrefs.autoClaim ?? false,
@@ -114,13 +115,13 @@ export function launchQualquester() {
                     ov.id = "qualquester-consent";
                     ov.style.cssText = "position:fixed;inset:0;z-index:1002;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);font-family:var(--font-primary);";
                     ov.innerHTML = `<div style="width:420px;max-width:92vw;background:var(--background-base-low);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);box-shadow:var(--shadow-button-overlay);color:var(--text-default);overflow:hidden;">
-                        <div style="padding:14px 16px;background:var(--background-mod-muted);border-bottom:1px solid var(--border-subtle);font-weight:700;color:var(--text-strong);">QualQuester - Authorize application?</div>
+                        <div style="padding:14px 16px;background:var(--background-mod-muted);border-bottom:1px solid var(--border-subtle);font-weight:700;color:var(--text-strong);">Questify - Authorize application?</div>
                         <div style="padding:16px;font-size:13px;line-height:1.5;">
-                            <div>To complete this achievement quest, QualQuester needs to OAuth-authorize this app on your Discord account:</div>
+                            <div>To complete this achievement quest, Questify needs to OAuth-authorize this app on your Discord account:</div>
                             <div id="oc-app" style="font-weight:700;color:var(--text-strong);margin:6px 0;"></div>
                             <div style="color:var(--text-muted);">Scopes requested:</div>
                             <ul id="oc-scopes" style="margin:4px 0 10px;padding-left:18px;color:var(--text-muted);"></ul>
-                            <div style="color:var(--text-feedback-warning);">The app's backend receives a real authorization code. QualQuester revokes the grant immediately after the quest is marked complete. Discord enforcement against quest automation can affect the whole account.</div>
+                            <div style="color:var(--text-feedback-warning);">The app's backend receives a real authorization code. Questify revokes the grant immediately after the quest is marked complete. Discord enforcement against quest automation can affect the whole account.</div>
                             <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12px;color:var(--text-muted);">
                                 <input type="checkbox" id="oc-remember" class="native-cb"> Don't ask again for this app this session</label>
                         </div>
@@ -199,7 +200,7 @@ export function launchQualquester() {
             if (existingUI) {
                 existingUI.style.display = existingUI.style.display === "none" ? "flex" : "none";
             }
-            return console.warn(`[${CONFIG.NAME}] Toggled existing QualQuester window.`);
+            return console.warn(`[${CONFIG.NAME}] Toggled existing Questify window.`);
         }
         window.qualquesterLock = true;
         window.orionLock = true;
@@ -813,6 +814,16 @@ export function launchQualquester() {
                         background: rgba(87, 242, 135, 0.14); color: #57f287;
                         display: flex; align-items: center; justify-content: center;
                     }
+                    .qq-empty-icon.warn { background: rgba(250, 166, 26, 0.16); color: #fee75c; }
+                    .qq-empty-icon.err { background: rgba(240, 71, 71, 0.16); color: #ff7376; }
+                    .qq-empty-icon.info { background: rgba(124, 140, 255, 0.16); color: #9db1ff; }
+                    .qq-banner {
+                        padding: 8px 10px; border-radius: 9px; font-size: 11px; line-height: 1.4;
+                        display: flex; align-items: flex-start; gap: 8px;
+                        background: rgba(250, 166, 26, 0.12);
+                        border: 1px solid rgba(250, 166, 26, 0.34);
+                        color: #ffe394;
+                    }
                 `;
                 document.head.appendChild(style);
 
@@ -843,7 +854,7 @@ export function launchQualquester() {
                             <span class="ctrl-btn ctrl-icon-btn" id="qualquester-refresh" title="Quests neu laden" style="display:none;">${ICONS.REFRESH}</span>
                             <span class="ctrl-btn ctrl-icon-btn" id="qualquester-opts" title="Optionen">${ICONS.OPT}</span>
                             <span class="ctrl-btn ctrl-icon-btn" id="qualquester-close" title="Ausblenden (Shift + .)">—</span>
-                            <span class="ctrl-btn ctrl-stop" id="qualquester-stop" title="QualQuester beenden">${ICONS.STOP} STOP</span>
+                            <span class="ctrl-btn ctrl-stop" id="qualquester-stop" title="Questify beenden">${ICONS.STOP} STOP</span>
                         </div>
                     </div>
                     <div id="qualquester-body">
@@ -1007,20 +1018,38 @@ export function launchQualquester() {
                 this.root.style.display = this.root.style.display === "none" ? "flex" : "none";
             },
 
-            shutdown() {
-                if (!RUNTIME.running) return;
-                RUNTIME.running = false;
-                this.log("[System] Beende QualQuester und räume Hooks auf...", "warn");
-
-                if (this.tickerId) clearInterval(this.tickerId);
-                if (this._hotkey) { document.removeEventListener("keydown", this._hotkey); this._hotkey = null; }
-
+            cleanupHooks() {
+                if (this.tickerId) { clearInterval(this.tickerId); this.tickerId = null; }
                 for (const cleanupFn of RUNTIME.cleanups) {
                     try { cleanupFn(); } catch (e) { this.log(`[Cleanup] ${e.message}`, "debug"); }
                 }
                 RUNTIME.cleanups.clear();
-
                 Patcher.clean();
+            },
+
+            openLogs() {
+                this.logsCollapsed = false;
+                savePrefs({ showLogs: true });
+                const box = document.getElementById("qualquester-logs") || document.getElementById("orion-logs");
+                const chev = document.getElementById("qualquester-logs-chevron");
+                if (box) box.classList.remove("collapsed");
+                if (chev) chev.textContent = "▼";
+            },
+
+            setStopLabel(text) {
+                const stopBtn = document.getElementById("qualquester-stop") || document.getElementById("orion-stop");
+                if (stopBtn) stopBtn.innerHTML = `${ICONS.STOP} ${text}`;
+            },
+
+            shutdown() {
+                if (this._shuttingDown) return;
+                this._shuttingDown = true;
+                RUNTIME.running = false;
+                RUNTIME.userStopped = true;
+                this.log("[System] Beende Questify und räume Hooks auf...", "warn");
+
+                if (this._hotkey) { document.removeEventListener("keydown", this._hotkey); this._hotkey = null; }
+                this.cleanupHooks();
 
                 window.qualquesterLock = false;
                 window.orionLock = false;
@@ -1030,38 +1059,57 @@ export function launchQualquester() {
                 setTimeout(() => {
                     if (styles?.parentElement) styles.remove();
                     if (root?.parentElement) root.remove();
-                }, 400);
+                }, 260);
             },
 
-            showEmptyState(hasAnyQuests, onReload) {
+            showStatusState({ tone = "info", title, message, showBack = true, showReload = false, onReload = null }) {
                 return new Promise(resolve => {
-                    const body = document.getElementById("qualquester-body");
+                    const body = document.getElementById("qualquester-body") || document.getElementById("orion-body");
                     const refreshBtn = document.getElementById("qualquester-refresh");
                     if (refreshBtn) refreshBtn.style.display = "inline-flex";
-                    this._onRefreshQuests = () => resolve("reload");
+                    this._onRefreshQuests = async () => {
+                        if (typeof onReload === "function") await onReload();
+                        resolve("reload");
+                    };
+
+                    if (tone === "err" || tone === "warn") this.openLogs();
+                    this.setStopLabel("SCHLIEßEN");
 
                     if (!body) return resolve("close");
-                    const title = hasAnyQuests ? "Alle verfügbaren Quests erledigt!" : "Keine offenen Quests gefunden";
-                    const sub = hasAnyQuests
-                        ? "Alle kompatiblen Quests auf diesem Account sind aktuell abgeschlossen."
-                        : "Discord hat aktuell keine neuen Quests gemeldet. Du kannst sie jederzeit neu laden.";
+                    const iconSvg = tone === "success" ? ICONS.CHECK : tone === "err" ? ICONS.STOP : tone === "warn" ? ICONS.CLOCK : ICONS.BOLT;
+                    const primaryLabel = showReload ? `${ICONS.REFRESH} Neu laden` : (showBack ? "Zurück zu Quests" : `${ICONS.REFRESH} Neu laden`);
+                    const primaryAction = showReload ? "reload" : "back";
 
                     body.innerHTML = `
                         <div class="qq-empty-state">
-                            <div class="qq-empty-icon">${ICONS.CHECK}</div>
-                            <div style="font-size:15px; font-weight:800; color:#ffffff;">${title}</div>
-                            <div style="font-size:12px; color:rgba(255,255,255,0.58); line-height:1.45; max-width:300px;">${sub}</div>
+                            <div class="qq-empty-icon ${esc(tone)}">${iconSvg}</div>
+                            <div style="font-size:15px; font-weight:800; color:#ffffff;">${esc(title)}</div>
+                            <div style="font-size:12px; color:rgba(255,255,255,0.68); line-height:1.45; max-width:320px;">${esc(message)}</div>
                             <div class="picker-actions" style="width:100%; margin-top:6px;">
-                                <button type="button" class="quest-pick-btn deselect" id="qq-empty-reload">${ICONS.REFRESH} Neu laden</button>
-                                <button type="button" class="quest-pick-btn start" id="qq-empty-close">Schließen</button>
+                                <button type="button" class="quest-pick-btn deselect" id="qq-status-primary">${primaryLabel}</button>
+                                <button type="button" class="quest-pick-btn start" id="qq-status-close">Schließen</button>
                             </div>
                         </div>`;
 
-                    document.getElementById("qq-empty-reload")?.addEventListener("click", async () => {
+                    document.getElementById("qq-status-primary")?.addEventListener("click", async () => {
                         if (typeof onReload === "function") await onReload();
-                        resolve("reload");
+                        this.setStopLabel("STOP");
+                        resolve(primaryAction);
                     });
-                    document.getElementById("qq-empty-close")?.addEventListener("click", () => resolve("close"));
+                    document.getElementById("qq-status-close")?.addEventListener("click", () => resolve("close"));
+                });
+            },
+
+            showEmptyState(hasAnyQuests, onReload) {
+                return this.showStatusState({
+                    tone: hasAnyQuests ? "success" : "info",
+                    title: hasAnyQuests ? "Alle verfügbaren Quests erledigt!" : "Keine offenen Quests gefunden",
+                    message: hasAnyQuests
+                        ? "Alle kompatiblen Quests auf diesem Account sind aktuell abgeschlossen."
+                        : "Discord hat aktuell keine neuen Quests gemeldet. Du kannst sie jederzeit neu laden.",
+                    showBack: false,
+                    showReload: true,
+                    onReload
                 });
             },
 
@@ -1157,7 +1205,7 @@ export function launchQualquester() {
 
             log(msg, type = "info") {
                 const colors = { info: "#7c8cff", success: "#3BA55C", warn: "#faa61a", err: "#f04747", debug: "#999" };
-                console.log(`%c[QUALQUESTER] %c${msg}`, `color: ${CONFIG.THEME}; font-weight: bold;`, `color: ${colors[type] || colors.info}`);
+                console.log(`%c[QUESTIFY] %c${msg}`, `color: ${CONFIG.THEME}; font-weight: bold;`, `color: ${colors[type] || colors.info}`);
                 try {
                     const box = document.getElementById("qualquester-logs") || document.getElementById("orion-logs");
                     if (box && type !== "debug") {
@@ -1290,6 +1338,7 @@ export function launchQualquester() {
                     const body = document.getElementById("qualquester-body") || document.getElementById("orion-body");
                     const refreshBtn = document.getElementById("qualquester-refresh");
                     if (refreshBtn) refreshBtn.style.display = "inline-flex";
+                    this.setStopLabel("STOP");
 
                     const closePicker = data => {
                         if (refreshBtn) refreshBtn.style.display = "none";
@@ -1354,7 +1403,12 @@ export function launchQualquester() {
                         });
                     });
 
-                    if (!items.length) return closePicker({ selectedQuests: new Set(), autoEnroll: RUNTIME.autoEnroll, autoClaim: RUNTIME.autoClaim, hideActivity: RUNTIME.hideActivity, playSound: RUNTIME.playSound, randomDelay: RUNTIME.randomDelay });
+                    if (!items.length) return closePicker({ emptyUnsupported: true, selectedQuests: new Set(), autoEnroll: RUNTIME.autoEnroll, autoClaim: RUNTIME.autoClaim, hideActivity: RUNTIME.hideActivity, playSound: RUNTIME.playSound, randomDelay: RUNTIME.randomDelay });
+
+                    const blockedUntil = enrollmentBlockedUntil();
+                    const blockBannerHtml = blockedUntil
+                        ? `<div class="qq-banner">${ICONS.CLOCK}<div><strong>Neue Anmeldungen pausiert:</strong> Discord blockiert neue Quest-Annahmen auf diesem Account bis <strong>${esc(blockedUntil.toLocaleString())}</strong>. Bereits aktive Quests laufen normal weiter.</div></div>`
+                        : "";
 
                     const iconForType = t =>
                         t === "VIDEO" ? ICONS.VIDEO :
@@ -1405,6 +1459,7 @@ export function launchQualquester() {
                             </div>
 
                             <div id="qualquester-quests-pane" style="display:flex; flex-direction:column; gap:8px; min-height:0; flex:1;">
+                                ${blockBannerHtml}
                                 <div class="qq-search-wrap">
                                     <span class="qq-search-icon">${ICONS.SEARCH}</span>
                                     <input type="text" id="qq-search-input" class="qq-search-input" placeholder="Quests oder Spielnamen suchen...">
@@ -2516,7 +2571,7 @@ export function launchQualquester() {
                     if (typeof Notification !== "undefined") {
                         if (Notification.permission === "default") { try { await Notification.requestPermission(); } catch (_) { } }
                         if (Notification.permission === "granted") {
-                            new Notification("ZenCord · Quest abgeschlossen", { body: t.name, icon: ZENCORD_LOGO, tag: `qualquester-${q.id}` });
+                            new Notification("ZenCord Questify · Quest abgeschlossen", { body: t.name, icon: ZENCORD_LOGO, tag: `qualquester-${q.id}` });
                         }
                     }
                 } catch (e) { Logger.log(`[Notification] ${e.message}`, "debug"); }
@@ -2768,7 +2823,6 @@ export function launchQualquester() {
 
         async function main() {
             Logger.init();
-            if (!loadModules()) return Logger.log("[System] Discord-Module konnten nicht geladen werden.", "err");
 
             const getQuests = () => {
                 const q = Mods.QuestStore?.quests;
@@ -2787,245 +2841,332 @@ export function launchQualquester() {
                 }
             };
 
+            if (!loadModules()) {
+                Logger.log("[System] Discord-Module konnten nicht geladen werden.", "err");
+                await Logger.showStatusState({
+                    tone: "err",
+                    title: "Module nicht gefunden",
+                    message: "Discord Webpack-Module konnten nicht geladen werden. Bitte Discord mit Strg+R neu laden.",
+                    showBack: false,
+                    showReload: false
+                });
+                return Logger.shutdown();
+            }
+
             if (!getQuests().length) {
                 await refreshFromDiscord();
                 if (!getQuests().length) {
                     Logger.log("[System] Warte auf Discords Quest-Liste...", "info");
-                    for (let waited = 0; waited < 10000 && !getQuests().length && RUNTIME.running; waited += 250) {
+                    for (let waited = 0; waited < 10000 && !getQuests().length && RUNTIME.running && !RUNTIME.userStopped; waited += 250) {
                         await new Promise(r => setTimeout(r, 250));
                     }
                 }
             }
-            if (!RUNTIME.running) return;
 
-            let pickerResult = null;
-            while (RUNTIME.running) {
-                const allQuests = getQuests();
-                const quests = allQuests.filter(q =>
-                    !q.userStatus?.completedAt
-                    && notExpired(q)
-                    && q.id !== CONST.ID
-                    && !Tasks.skipped.has(q.id)
-                );
+            while (!RUNTIME.userStopped) {
+                RUNTIME.running = true;
+                Logger.tasks.clear();
+                Tasks.outcomes.clear();
+                Logger.startTicker();
 
-                if (!quests.length) {
-                    const action = await Logger.showEmptyState(allQuests.length > 0, refreshFromDiscord);
-                    if (!RUNTIME.running || action !== "reload") return Logger.shutdown();
-                    await refreshFromDiscord();
-                    continue;
-                }
-
-                pickerResult = await Logger.showQuestPicker(quests);
-                if (!RUNTIME.running) return;
-
-                if (pickerResult?.refresh) {
-                    await refreshFromDiscord();
-                    continue;
-                }
-                break;
-            }
-
-            if (!RUNTIME.running || !pickerResult) return;
-
-            RUNTIME.autoEnroll = pickerResult.autoEnroll;
-            RUNTIME.autoClaim = pickerResult.autoClaim;
-            RUNTIME.hideActivity = pickerResult.hideActivity ?? RUNTIME.hideActivity;
-            RUNTIME.playSound = pickerResult.playSound;
-            RUNTIME.randomDelay = pickerResult.randomDelay;
-            savePrefs({
-                autoEnroll: RUNTIME.autoEnroll,
-                autoClaim: RUNTIME.autoClaim,
-                hideActivity: RUNTIME.hideActivity,
-                playSound: RUNTIME.playSound,
-                randomDelay: RUNTIME.randomDelay
-            });
-
-            if (pickerResult.selectedQuests.size === 0) {
-                Logger.log("[System] Keine Quests ausgewählt. Beende.", "info");
-                return Logger.shutdown();
-            }
-
-            let loopCount = 1;
-
-            while (RUNTIME.running) {
-                try {
-                    Logger.log(`[Cycle] Starting loop #${loopCount}...`, "info");
-
-                    const suspendedUntil = questAccessSuspendedUntil();
-                    if (suspendedUntil) {
-                        const when = suspendedUntil.getTime() === 0 ? "for now" : `until ${suspendedUntil.toLocaleString()}`;
-                        Logger.log(`[System] Discord has suspended quest access on this account ${when}. Stopping QualQuester.`, "err");
-                        break;
-                    }
-
-                    const blockedUntil = enrollmentBlockedUntil();
-                    if (blockedUntil) {
-                        Logger.log(`[System] Discord has blocked quest enrollment on this account until ${blockedUntil.toLocaleString()}. Stopping.`, "err");
-                        break;
-                    }
-
-                    quests = getQuests();
-
-                    const active = quests.filter(q =>
-                        pickerResult.selectedQuests.has(q.id)
-                        && !q.userStatus?.completedAt
+                let pickerResult = null;
+                while (RUNTIME.running && !RUNTIME.userStopped) {
+                    const allQuests = getQuests();
+                    const quests = allQuests.filter(q =>
+                        !q.userStatus?.completedAt
                         && notExpired(q)
                         && q.id !== CONST.ID
                         && !Tasks.skipped.has(q.id)
                     );
 
-                    if (!active.length) {
-                        const summary = summarizeRun(Tasks.outcomes);
-                        Logger.log(`[System] ${summary.line}`, summary.blocked || summary.failed ? "warn" : "success");
-                        if (summary.playDone) Sound.play("done");
-                        break;
+                    if (!quests.length) {
+                        const action = await Logger.showEmptyState(allQuests.length > 0, refreshFromDiscord);
+                        if (RUNTIME.userStopped || action !== "reload") return Logger.shutdown();
+                        Tasks.skipped.clear();
+                        await refreshFromDiscord();
+                        continue;
                     }
 
-                    const queues = { video: [], game: [] };
-                    const scheduledInfo = [];
+                    pickerResult = await Logger.showQuestPicker(quests);
+                    if (RUNTIME.userStopped) return;
 
-                    active.forEach(q => {
-                        try {
-                            const cfg = selectTaskConfig(q.config);
-                            const questName = q.config?.messages?.questName ?? q.id;
-                            const hasTaskConfig = !!cfg?.tasks && typeof cfg.tasks === "object";
-                            const typeData = hasTaskConfig ? Tasks.detectType(cfg, q.config?.application?.id) : null;
-                            const blocker = questBlocker({
-                                name: questName,
-                                hasTaskConfig,
-                                keys: hasTaskConfig ? taskKeys(cfg.tasks) : [],
-                                typeData,
-                                isDesktop: SYS.IS_DESKTOP
-                            });
-                            if (blocker) {
-                                Logger.log(`[Quest] ${blocker} Skipping it for the rest of this run.`, "warn");
-                                Tasks.skipped.add(q.id);
-                                recordOutcome(Tasks.outcomes, q.id, "blocked");
-                                return;
+                    if (pickerResult?.refresh) {
+                        Tasks.skipped.clear();
+                        await refreshFromDiscord();
+                        continue;
+                    }
+                    break;
+                }
+
+                if (RUNTIME.userStopped || !pickerResult) return;
+
+                if (pickerResult.emptyUnsupported) {
+                    const nextAction = await Logger.showStatusState({
+                        tone: "warn",
+                        title: "Keine kompatiblen Quests",
+                        message: "Die offenen Quests auf diesem Account werden auf diesem Client aktuell nicht unterstützt.",
+                        showBack: false,
+                        showReload: true,
+                        onReload: refreshFromDiscord
+                    });
+                    if (RUNTIME.userStopped || nextAction === "close") return Logger.shutdown();
+                    Tasks.skipped.clear();
+                    continue;
+                }
+
+                RUNTIME.autoEnroll = pickerResult.autoEnroll;
+                RUNTIME.autoClaim = pickerResult.autoClaim;
+                RUNTIME.hideActivity = pickerResult.hideActivity ?? RUNTIME.hideActivity;
+                RUNTIME.playSound = pickerResult.playSound;
+                RUNTIME.randomDelay = pickerResult.randomDelay;
+                savePrefs({
+                    autoEnroll: RUNTIME.autoEnroll,
+                    autoClaim: RUNTIME.autoClaim,
+                    hideActivity: RUNTIME.hideActivity,
+                    playSound: RUNTIME.playSound,
+                    randomDelay: RUNTIME.randomDelay
+                });
+
+                if (pickerResult.selectedQuests.size === 0) {
+                    const nextAction = await Logger.showStatusState({
+                        tone: "info",
+                        title: "Keine Quests ausgewählt",
+                        message: "Wähle mindestens eine Quest aus, um Questify zu starten.",
+                        showBack: true
+                    });
+                    if (RUNTIME.userStopped || nextAction === "close") return Logger.shutdown();
+                    continue;
+                }
+
+                let loopCount = 1;
+                let endState = null;
+
+                while (RUNTIME.running && !RUNTIME.userStopped) {
+                    try {
+                        Logger.log(`[Cycle] Starte Durchlauf #${loopCount}...`, "info");
+
+                        const suspendedUntil = questAccessSuspendedUntil();
+                        if (suspendedUntil) {
+                            const when = suspendedUntil.getTime() === 0 ? "vorerst" : `bis ${suspendedUntil.toLocaleString()}`;
+                            const msg = `Discord hat den Quest-Zugriff auf diesem Account ${when} eingeschränkt.`;
+                            Logger.log(`[System] ${msg}`, "err");
+                            endState = { tone: "err", title: "Quest-Zugriff eingeschränkt", message: msg };
+                            break;
+                        }
+
+                        const rawQuests = getQuests();
+                        let active = rawQuests.filter(q =>
+                            pickerResult.selectedQuests.has(q.id)
+                            && !q.userStatus?.completedAt
+                            && notExpired(q)
+                            && q.id !== CONST.ID
+                            && !Tasks.skipped.has(q.id)
+                        );
+
+                        const blockedUntil = enrollmentBlockedUntil();
+                        if (blockedUntil && active.length > 0) {
+                            const enrolledActive = active.filter(q => Boolean(q.userStatus?.enrolledAt));
+                            const unenrolledActive = active.filter(q => !q.userStatus?.enrolledAt);
+
+                            if (!enrolledActive.length) {
+                                const msg = `Discord blockiert neue Quest-Anmeldungen auf diesem Account bis ${blockedUntil.toLocaleString()}. Bereits angenommene Quests ("Aktiv") sind aktuell keine ausgewählt.`;
+                                Logger.log(`[System] ${msg}`, "err");
+                                endState = { tone: "err", title: "Anmeldung temporär blockiert", message: msg };
+                                break;
                             }
 
-                            const { type, keyName, target, appId } = typeData;
+                            if (unenrolledActive.length > 0) {
+                                Logger.log(`[Quest] Neue Anmeldungen bis ${blockedUntil.toLocaleString()} blockiert – überspringe ${unenrolledActive.length} noch nicht angenommene Quest(s).`, "warn");
+                                unenrolledActive.forEach(q => Tasks.skipped.add(q.id));
+                                active = enrolledActive;
+                            }
+                        }
 
-                            const tInfo = {
-                                id: q.id,
-                                appId: appId ?? 0,
-                                name: q.config?.messages?.questName ?? "Unknown Quest",
-                                target,
-                                type,
-                                keyName
+                        if (!active.length) {
+                            const summary = summarizeRun(Tasks.outcomes);
+                            Logger.log(`[System] ${summary.line}`, summary.blocked || summary.failed ? "warn" : "success");
+                            if (summary.playDone) Sound.play("done");
+                            endState = {
+                                tone: summary.blocked || summary.failed ? "warn" : "success",
+                                title: "Durchlauf abgeschlossen",
+                                message: summary.line
                             };
+                            break;
+                        }
 
-                            if (!q.userStatus?.enrolledAt && !RUNTIME.autoEnroll) {
-                                Logger.updateTask(tInfo.id, {
-                                    name: tInfo.name, type: tInfo.type, cur: 0, max: tInfo.target,
-                                    status: "PENDING", actionRequired: "ENROLL"
+                        const queues = { video: [], game: [] };
+                        const scheduledInfo = [];
+
+                        active.forEach(q => {
+                            try {
+                                const cfg = selectTaskConfig(q.config);
+                                const questName = q.config?.messages?.questName ?? q.id;
+                                const hasTaskConfig = !!cfg?.tasks && typeof cfg.tasks === "object";
+                                const typeData = hasTaskConfig ? Tasks.detectType(cfg, q.config?.application?.id) : null;
+                                const blocker = questBlocker({
+                                    name: questName,
+                                    hasTaskConfig,
+                                    keys: hasTaskConfig ? taskKeys(cfg.tasks) : [],
+                                    typeData,
+                                    isDesktop: SYS.IS_DESKTOP
                                 });
-                                return;
-                            }
-
-                            if (Logger.tasks.has(q.id) && Logger.tasks.get(q.id).status === "RUNNING") return;
-
-                            Logger.updateTask(tInfo.id, {
-                                name: tInfo.name, type: tInfo.type, cur: 0, max: tInfo.target,
-                                status: "QUEUE", actionRequired: null
-                            });
-
-                            const taskFunc = async () => {
-                                if (!q.userStatus?.enrolledAt) {
-                                    Logger.log(`[Enroll] Accepting quest: ${tInfo.name}`, "info");
-                                    try {
-                                        await Traffic.enqueue(`/quests/${q.id}/enroll`, {
-                                            location: 11,
-                                            is_targeted: false,
-                                            metadata_sealed: null,
-                                            traffic_metadata_sealed: sealedFor(q.id)
-                                        });
-                                        await sleep(rnd(800, 1500));
-                                    } catch (e) {
-                                        const err = ErrorHandler.classify(e);
-                                        if (ErrorHandler.isSkippableQuest(e)) {
-                                            Tasks.skipped.add(q.id);
-                                            Logger.log(`[Enroll] ${tInfo.name} unavailable (${err.status}). Skipping.`, "warn");
-                                        } else {
-                                            Logger.log(`[Enroll] Failed for ${tInfo.name}: ${err.message}`, "err");
-                                        }
-                                        return Tasks.failTask(q, tInfo, "Enrollment failed");
-                                    }
+                                if (blocker) {
+                                    Logger.log(`[Quest] ${blocker} Skipping it for the rest of this run.`, "warn");
+                                    Tasks.skipped.add(q.id);
+                                    recordOutcome(Tasks.outcomes, q.id, "blocked");
+                                    return;
                                 }
 
-                                if (type === "WATCH_VIDEO") return Tasks.VIDEO(q, tInfo, q.userStatus);
-                                if (type === "ACHIEVEMENT") return Tasks.ACHIEVEMENT(q, tInfo);
-                                const runner = type === "STREAM" ? Tasks.STREAM : (type === "ACTIVITY" ? Tasks.ACTIVITY : Tasks.GAME);
-                                return runner(q, tInfo, q.userStatus);
-                            };
+                                const { type, keyName, target, appId } = typeData;
 
-                            if (type === "WATCH_VIDEO") queues.video.push(taskFunc);
-                            else queues.game.push(taskFunc);
-                            scheduledInfo.push({ appId: tInfo.appId, name: tInfo.name, type });
-                        } catch (e) {
-                            Logger.log(`[Quest] Error processing ${q.id}: ${e.message}`, "err");
-                        }
-                    });
+                                const tInfo = {
+                                    id: q.id,
+                                    appId: appId ?? 0,
+                                    name: q.config?.messages?.questName ?? "Unknown Quest",
+                                    target,
+                                    type,
+                                    keyName
+                                };
 
-                    const totalTasks = queues.video.length + queues.game.length;
+                                if (!q.userStatus?.enrolledAt && !RUNTIME.autoEnroll) {
+                                    Logger.updateTask(tInfo.id, {
+                                        name: tInfo.name, type: tInfo.type, cur: 0, max: tInfo.target,
+                                        status: "PENDING", actionRequired: "ENROLL"
+                                    });
+                                    return;
+                                }
 
-                    if (totalTasks > 0) {
-                        Logger.log(`[Cycle] Processing: ${queues.video.length} videos, ${queues.game.length} games.`, "info");
-                        const sharedGames = new Map();
-                        for (const s of scheduledInfo) {
-                            if (s.type !== "GAME") continue;
-                            const key = String(s.appId ?? "");
-                            if (!key || key === "0") continue;
-                            const g = sharedGames.get(key);
-                            if (g) g.count++; else sharedGames.set(key, { name: s.name, count: 1 });
+                                if (Logger.tasks.has(q.id) && Logger.tasks.get(q.id).status === "RUNNING") return;
+
+                                Logger.updateTask(tInfo.id, {
+                                    name: tInfo.name, type: tInfo.type, cur: 0, max: tInfo.target,
+                                    status: "QUEUE", actionRequired: null
+                                });
+
+                                const taskFunc = async () => {
+                                    if (!q.userStatus?.enrolledAt) {
+                                        Logger.log(`[Enroll] Accepting quest: ${tInfo.name}`, "info");
+                                        try {
+                                            await Traffic.enqueue(`/quests/${q.id}/enroll`, {
+                                                location: 11,
+                                                is_targeted: false,
+                                                metadata_sealed: null,
+                                                traffic_metadata_sealed: sealedFor(q.id)
+                                            });
+                                            await sleep(rnd(800, 1500));
+                                        } catch (e) {
+                                            const err = ErrorHandler.classify(e);
+                                            if (ErrorHandler.isSkippableQuest(e)) {
+                                                Tasks.skipped.add(q.id);
+                                                Logger.log(`[Enroll] ${tInfo.name} unavailable (${err.status}). Skipping.`, "warn");
+                                            } else {
+                                                Logger.log(`[Enroll] Failed for ${tInfo.name}: ${err.message}`, "err");
+                                            }
+                                            return Tasks.failTask(q, tInfo, "Enrollment failed");
+                                        }
+                                    }
+
+                                    if (type === "WATCH_VIDEO") return Tasks.VIDEO(q, tInfo, q.userStatus);
+                                    if (type === "ACHIEVEMENT") return Tasks.ACHIEVEMENT(q, tInfo);
+                                    const runner = type === "STREAM" ? Tasks.STREAM : (type === "ACTIVITY" ? Tasks.ACTIVITY : Tasks.GAME);
+                                    return runner(q, tInfo, q.userStatus);
+                                };
+
+                                if (type === "WATCH_VIDEO") queues.video.push(taskFunc);
+                                else queues.game.push(taskFunc);
+                                scheduledInfo.push({ appId: tInfo.appId, name: tInfo.name, type });
+                            } catch (e) {
+                                Logger.log(`[Quest] Error processing ${q.id}: ${e.message}`, "err");
+                            }
+                        });
+
+                        const totalTasks = queues.video.length + queues.game.length;
+
+                        if (totalTasks > 0) {
+                            Logger.log(`[Cycle] Verarbeite: ${queues.video.length} Video(s), ${queues.game.length} Spiel(e).`, "info");
+                            const sharedGames = new Map();
+                            for (const s of scheduledInfo) {
+                                if (s.type !== "GAME") continue;
+                                const key = String(s.appId ?? "");
+                                if (!key || key === "0") continue;
+                                const g = sharedGames.get(key);
+                                if (g) g.count++; else sharedGames.set(key, { name: s.name, count: 1 });
+                            }
+                            for (const { name, count } of sharedGames.values()) {
+                                if (count < 2) continue;
+                                Logger.log(`[Cycle] ${count} "${name}" Quests teilen sich dasselbe Spiel und laufen zusammen.`, "info");
+                            }
+                            const pGames = runConcurrent(queues.game, 1);
+                            const pVideos = runConcurrent(queues.video, 2);
+                            await Promise.all([pGames, pVideos]);
+                        } else {
+                            if (active.length === 0) {
+                                Logger.log("[System] Alle ausgewählten Quests abgeschlossen!", "success");
+                                endState = { tone: "success", title: "Quests abgeschlossen!", message: "Alle ausgewählten Quests wurden erledigt." };
+                                break;
+                            }
+                            await sleep(rnd(4000, 6000));
                         }
-                        for (const { name, count } of sharedGames.values()) {
-                            if (count < 2) continue;
-                            Logger.log(`[Cycle] ${count} "${name}" quests are the same game, so Discord credits all ${count} together.`, "info");
+
+                        if (!RUNTIME.running || RUNTIME.userStopped) break;
+
+                        if (RUNTIME.randomDelay) {
+                            const delayMs = rnd(60000, 1800000);
+                            Logger.log(`[Cycle] Durchlauf #${loopCount} fertig. Zufällige Pause: ${Math.round(delayMs / 60000)} Min.`, "info");
+                            await sleep(delayMs);
+                        } else {
+                            Logger.log(`[Cycle] Durchlauf #${loopCount} fertig. Warte kurz auf Aktualisierung...`, "info");
+                            await sleep(rnd(2500, 4500));
                         }
-                        const pGames = runConcurrent(queues.game, 1);
-                        const pVideos = runConcurrent(queues.video, 2);
-                        await Promise.all([pGames, pVideos]);
-                    } else {
-                        if (active.length === 0) { Logger.log("[System] All available quests are completed!", "success"); break; }
-                        else await sleep(rnd(4000, 6000));
+                        loopCount++;
+
+                    } catch (cycleError) {
+                        Logger.log(`[Cycle] Fehler in Durchlauf #${loopCount}: ${cycleError?.message ?? cycleError}`, "err");
+                        console.error(cycleError);
+                        await sleep(3000);
+                        loopCount++;
                     }
-
-                    if (!RUNTIME.running) break;
-
-                    if (RUNTIME.randomDelay) {
-                        const delayMs = rnd(60000, 1800000);
-                        Logger.log(`[Cycle] Loop #${loopCount} complete. Random delay: ${Math.round(delayMs / 60000)}m before rescan.`, "info");
-                        await sleep(delayMs);
-                    } else {
-                        Logger.log(`[Cycle] Loop #${loopCount} complete. Waiting before rescan...`, "info");
-                        await sleep(rnd(2500, 4500));
-                    }
-                    loopCount++;
-
-                } catch (cycleError) {
-                    Logger.log(`[Cycle] Error in loop #${loopCount}: ${cycleError?.message ?? cycleError}`, "err");
-                    console.error(cycleError);
-                    await sleep(3000);
-                    loopCount++;
                 }
-            }
 
-            const hasUnclaimed = [...Logger.tasks.values()].some(t => t.claimable && !t.removing);
-            if (hasUnclaimed) {
-                Logger.log("[System] Quest cycle finished. Claim your rewards above, then click STOP.", "info");
-                return;
-            }
+                if (RUNTIME.userStopped) return;
 
-            Logger.shutdown();
+                const hasUnclaimed = [...Logger.tasks.values()].some(t => t.claimable && !t.removing);
+                if (hasUnclaimed) {
+                    Logger.cleanupHooks();
+                    Logger.setStopLabel("SCHLIEßEN");
+                    Logger.log("[System] Quests fertig! Belohnungen oben abholen und danach auf SCHLIEßEN klicken.", "info");
+                    return;
+                }
+
+                Logger.cleanupHooks();
+                const nextAction = await Logger.showStatusState({
+                    ...(endState ?? { tone: "success", title: "Durchlauf beendet", message: "Alle ausgewählten Aufgaben wurden verarbeitet." }),
+                    showBack: true,
+                    onReload: refreshFromDiscord
+                });
+                if (RUNTIME.userStopped || nextAction === "close") return Logger.shutdown();
+                if (nextAction === "reload") Tasks.skipped.clear();
+            }
         }
 
-        main().catch(e => {
-            const msg = e?.message ?? e?.toString?.() ?? "Unknown fatal error";
-            console.error("[QualQuester Fatal]", e);
-            try { Logger.log(`[System] FATAL: ${msg}`, "err"); } catch (_) { }
+        main().catch(async e => {
+            const msg = e?.message ?? e?.toString?.() ?? "Unbekannter Fehler";
+            console.error("[Questify Fatal]", e);
+            try {
+                Logger.log(`[System] FEHLER: ${msg}`, "err");
+                Logger.cleanupHooks();
+                if (document.getElementById("qualquester-body")) {
+                    const action = await Logger.showStatusState({
+                        tone: "err",
+                        title: "Fehler in Questify",
+                        message: msg,
+                        showBack: false,
+                        showReload: false
+                    });
+                    if (action) return Logger.shutdown();
+                }
+            } catch (_) { }
             Logger.shutdown();
-            setTimeout(() => { window.qualquesterLock = false; window.orionLock = false; }, 1500);
         });
     })();
 }

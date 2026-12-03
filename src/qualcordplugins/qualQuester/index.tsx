@@ -35,7 +35,7 @@ function QuestHeaderButton() {
     return (
         <HeaderBarButton
             icon={QuestIcon as ComponentType<any>}
-            tooltip="QualQuester"
+            tooltip="Questify"
             onClick={() => {
                 const isRunning = (window as any).qualquesterLock || (window as any).orionLock;
                 if (isRunning) {
@@ -53,7 +53,8 @@ function QuestHeaderButton() {
 
 export default definePlugin({
     name: "QualQuester",
-    description: "Fügt ein Quest-Icon in der Discord-Titelleiste hinzu, um Quests automatisch im modernen ZenCord QualQuester zu erledigen.",
+    description: "Fügt ein Questify-Icon in der Discord-Titelleiste hinzu, um Quests automatisch im modernen ZenCord Questify zu erledigen.",
+    searchTerms: ["Questify", "QualQuester", "Quest", "Orbs"],
     authors: [Devs.Qualcord],
     dependencies: ["HeaderBarAPI", "CommandsAPI"],
     enabledByDefault: true,
@@ -67,8 +68,22 @@ export default definePlugin({
 
     commands: [
         {
+            name: "questify",
+            description: "ZenCord Questify öffnen oder umschalten",
+            inputType: ApplicationCommandInputType.BUILT_IN,
+            execute: () => {
+                const isRunning = (window as any).qualquesterLock || (window as any).orionLock;
+                if (isRunning) {
+                    const ui = document.getElementById("qualquester-ui") || document.getElementById("orion-ui");
+                    if (ui) ui.style.display = "flex";
+                } else {
+                    launchQualquester();
+                }
+            }
+        },
+        {
             name: "qualquester",
-            description: "QualQuester Quest Completer öffnen oder umschalten",
+            description: "Questify (QualQuester Alias) öffnen oder umschalten",
             inputType: ApplicationCommandInputType.BUILT_IN,
             execute: () => {
                 const isRunning = (window as any).qualquesterLock || (window as any).orionLock;
@@ -82,7 +97,7 @@ export default definePlugin({
         },
         {
             name: "orion",
-            description: "QualQuester (Orion Alias) öffnen",
+            description: "Questify (Orion Alias) öffnen",
             inputType: ApplicationCommandInputType.BUILT_IN,
             execute: () => {
                 const isRunning = (window as any).qualquesterLock || (window as any).orionLock;
