@@ -32,7 +32,7 @@ const settings = definePluginSettings({
     compactVoiceActions: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: "Kamera, Screen Share, Aktivitäten & Soundboard im Call als kompaktes Hover/Klick-Menü bündeln (spart Platz im Voice-Panel)."
+        description: "Kamera, Screen Share, Aktivitäten & Soundboard im Call oben als kompaktes Hover-Menü bündeln (spart Platz im Voice-Panel)."
     }
 });
 
@@ -90,9 +90,9 @@ function HeadphonesIcon({ deaf, className }: { deaf: boolean; className?: string
     );
 }
 
-function VoiceToolsIcon({ live, className }: { live: boolean; className?: string; }) {
+function VoiceToolsIcon({ live }: { live: boolean; }) {
     return (
-        <svg className={className} width="19" height="19" viewBox="0 0 24 24" fill="none">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
             <path
                 fill={live ? "var(--status-positive, #23a55a)" : "currentColor"}
                 d="M4 4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h6v2H7a1 1 0 1 0 0 2h10a1 1 0 1 0 0-2h-3v-2h6a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4Zm0 2h16v8H4V6Z"
@@ -117,24 +117,22 @@ function forwardContextMenu(selector: string, e: React.MouseEvent) {
     }));
 }
 
-function CompactAudioHubButton({ nameplate, iconForeground, hideTooltips }: UserAreaRenderProps) {
+function CompactAudioHubButton({ nameplate, iconForeground }: UserAreaRenderProps) {
     const { muted, deaf } = useStateFromStores([MediaEngineStore], () => ({
         muted: MediaEngineStore.isSelfMute(),
         deaf: MediaEngineStore.isSelfDeaf(),
     }));
 
-    const [pinned, setPinned] = useState(false);
     const [hovered, setHovered] = useState(false);
     const [coords, setCoords] = useState<{ left: number; top: number; } | null>(null);
     const hubRef = useRef<HTMLDivElement | null>(null);
     const closeTimerRef = useRef<number | null>(null);
-
-    const isOpen = pinned || hovered;
+    const clickTimerRef = useRef<number | null>(null);
 
     const updatePosition = () => {
         const rect = hubRef.current?.getBoundingClientRect();
         if (!rect) return;
-        const left = Math.max(46, Math.min(rect.left + rect.width / 2, window.innerWidth - 46));
+        const left = Math.max(54, Math.min(rect.left + rect.width / 2, window.innerWidth - 54));
         setCoords({ left, top: rect.top - 8 });
     };
 
@@ -158,27 +156,34 @@ function CompactAudioHubButton({ nameplate, iconForeground, hideTooltips }: User
         }, 160);
     };
 
-    useEffect(() => clearCloseTimer, []);
+    useEffect(() => () => {
+        clearCloseTimer();
+        if (clickTimerRef.current !== null) {
+            window.clearTimeout(clickTimerRef.current);
+        }
+    }, []);
 
     useEffect(() => {
-        if (!isOpen) return;
+        if (!hovered) return;
         updatePosition();
         const onWindowChange = () => updatePosition();
         window.addEventListener("resize", onWindowChange);
         return () => window.removeEventListener("resize", onWindowChange);
-    }, [isOpen]);
+    }, [hovered]);
 
-    useEffect(() => {
-        if (!pinned) return;
-        const onDocMouseDown = (e: MouseEvent) => {
-            const target = e.target as HTMLElement | null;
-            if (!target) return;
-            if (hubRef.current?.contains(target) || target.closest(".zc-audio-menu")) return;
-            setPinned(false);
-        };
-        document.addEventListener("mousedown", onDocMouseDown);
-        return () => document.removeEventListener("mousedown", onDocMouseDown);
-    }, [pinned]);
+    const handleTriggerClick = () => {
+        if (clickTimerRef.current !== null) {
+            window.clearTimeout(clickTimerRef.current);
+            clickTimerRef.current = null;
+            VoiceActions.toggleSelfDeaf();
+            return;
+        }
+
+        clickTimerRef.current = window.setTimeout(() => {
+            clickTimerRef.current = null;
+            VoiceActions.toggleSelfMute();
+        }, 230);
+    };
 
     const activeIcon = deaf
         ? <HeadphonesIcon deaf={true} className={iconForeground} />
@@ -192,19 +197,16 @@ function CompactAudioHubButton({ nameplate, iconForeground, hideTooltips }: User
             onMouseLeave={handleLeave}
         >
             <UserAreaButton
-                tooltipText={hideTooltips || isOpen ? void 0 : "Audio (Mute / Full Mute)"}
+                tooltipText={void 0}
                 icon={activeIcon}
-                role="button"
-                aria-label="Audio-Menü öffnen"
-                aria-expanded={isOpen}
+                role="switch"
+                aria-label="Mute (1x Klick) / Full Mute (2x Klick)"
+                aria-checked={deaf || muted}
                 redGlow={deaf || muted}
                 plated={nameplate != null}
-                onClick={() => {
-                    updatePosition();
-                    setPinned(v => !v);
-                }}
+                onClick={handleTriggerClick}
             />
-            {isOpen && coords && ReactDOM.createPortal(
+            {hovered && coords && ReactDOM.createPortal(
                 <div
                     className="zc-audio-menu"
                     style={{ left: `${coords.left}px`, top: `${coords.top}px` }}
@@ -216,7 +218,6 @@ function CompactAudioHubButton({ nameplate, iconForeground, hideTooltips }: User
                         className={`zc-audio-item${muted ? " active" : ""}`}
                         aria-label={muted ? "Stummschaltung aufheben" : "Stummschalten"}
                         aria-pressed={muted}
-                        title={muted ? "Stummschaltung aufheben" : "Stummschalten"}
                         onClick={() => VoiceActions.toggleSelfMute()}
                         onContextMenu={e => forwardContextMenu(".zc-compact-mic", e)}
                     >
@@ -227,7 +228,6 @@ function CompactAudioHubButton({ nameplate, iconForeground, hideTooltips }: User
                         className={`zc-audio-item${deaf ? " active" : ""}`}
                         aria-label={deaf ? "Ein- und Ausgabe aktivieren" : "Full Mute"}
                         aria-pressed={deaf}
-                        title={deaf ? "Ein- und Ausgabe aktivieren" : "Full Mute (Ein- & Ausgabe)"}
                         onClick={() => VoiceActions.toggleSelfDeaf()}
                         onContextMenu={e => forwardContextMenu(".zc-compact-deafen", e)}
                     >
@@ -240,7 +240,16 @@ function CompactAudioHubButton({ nameplate, iconForeground, hideTooltips }: User
     );
 }
 
-function VoiceActionsHubButton({ nameplate, iconForeground, hideTooltips }: UserAreaRenderProps) {
+function findConnectionButtonsHost(): HTMLElement | null {
+    const conn = document.querySelector<HTMLElement>('[class*="panels_"] [class*="connection_"]');
+    if (!conn) return null;
+    const buttons = conn.querySelectorAll<HTMLButtonElement>("button");
+    if (!buttons.length) return null;
+    const lastBtn = buttons[buttons.length - 1];
+    return lastBtn.parentElement;
+}
+
+function VoiceActionsHubButton() {
     const { compactVoiceActions } = settings.use(["compactVoiceActions"]);
     const inVoice = useStateFromStores([SelectedChannelStore], () => Boolean(SelectedChannelStore.getVoiceChannelId()));
     const isVideoOrStream = useStateFromStores(
@@ -248,11 +257,11 @@ function VoiceActionsHubButton({ nameplate, iconForeground, hideTooltips }: User
         () => MediaEngineStore.isVideoEnabled() || Boolean(ApplicationStreamingStore.getCurrentUserActiveStream())
     );
 
-    const [pinned, setPinned] = useState(false);
+    const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
     const [hovered, setHovered] = useState(false);
-    const hubRef = useRef<HTMLDivElement | null>(null);
+    const btnRef = useRef<HTMLButtonElement | null>(null);
     const closeTimerRef = useRef<number | null>(null);
-    const isOpen = compactVoiceActions && inVoice && (pinned || hovered);
+    const isOpen = compactVoiceActions && inVoice && hovered;
 
     useEffect(() => {
         document.body.classList.toggle("zc-voice-compact-enabled", compactVoiceActions && inVoice);
@@ -261,10 +270,44 @@ function VoiceActionsHubButton({ nameplate, iconForeground, hideTooltips }: User
         };
     }, [compactVoiceActions, inVoice]);
 
+    useEffect(() => {
+        if (!compactVoiceActions || !inVoice) {
+            document.querySelectorAll(".zc-voice-slot").forEach(el => el.remove());
+            setSlotEl(null);
+            return;
+        }
+
+        const ensureSlot = () => {
+            const host = findConnectionButtonsHost();
+            if (!host) {
+                setSlotEl(prev => (prev && !document.body.contains(prev) ? null : prev));
+                return;
+            }
+            let existing = host.querySelector<HTMLElement>(":scope > .zc-voice-slot");
+            if (!existing) {
+                existing = document.createElement("span");
+                existing.className = "zc-voice-slot";
+                host.insertBefore(existing, host.firstChild);
+            }
+            setSlotEl(prev => (prev === existing ? prev : existing));
+        };
+
+        ensureSlot();
+        const panelsRoot = document.querySelector('[class*="panels_"]') || document.body;
+        const observer = new MutationObserver(ensureSlot);
+        observer.observe(panelsRoot, { childList: true, subtree: true });
+
+        return () => {
+            observer.disconnect();
+            document.querySelectorAll(".zc-voice-slot").forEach(el => el.remove());
+            setSlotEl(null);
+        };
+    }, [compactVoiceActions, inVoice]);
+
     const updatePosition = () => {
-        const rect = hubRef.current?.getBoundingClientRect();
+        const rect = btnRef.current?.getBoundingClientRect();
         if (!rect) return;
-        const left = Math.max(92, Math.min(rect.left + rect.width / 2, window.innerWidth - 92));
+        const left = Math.max(115, Math.min(rect.left + rect.width / 2, window.innerWidth - 115));
         document.documentElement.style.setProperty("--zc-vc-left", `${Math.round(left)}px`);
         document.documentElement.style.setProperty("--zc-vc-top", `${Math.round(rect.top - 8)}px`);
     };
@@ -311,48 +354,28 @@ function VoiceActionsHubButton({ nameplate, iconForeground, hideTooltips }: User
         };
     }, [isOpen]);
 
-    useEffect(() => {
-        if (!pinned) return;
-        const onDocMouseDown = (e: MouseEvent) => {
-            const target = e.target as HTMLElement | null;
-            if (!target) return;
-            if (hubRef.current?.contains(target) || target.closest('[class*="actionButtons_"]')) return;
-            setPinned(false);
-        };
-        document.addEventListener("mousedown", onDocMouseDown);
-        return () => document.removeEventListener("mousedown", onDocMouseDown);
-    }, [pinned]);
-
     useEffect(() => clearCloseTimer, []);
 
-    if (!compactVoiceActions || !inVoice) return null;
+    if (!compactVoiceActions || !inVoice || !slotEl) return null;
 
-    return (
-        <div
-            ref={hubRef}
-            className="zc-voice-hub"
+    return ReactDOM.createPortal(
+        <button
+            ref={btnRef}
+            type="button"
+            className={`zc-voice-hub-btn${isVideoOrStream ? " live" : ""}`}
+            aria-label="Call-Aktionen"
             onMouseEnter={handleEnter}
             onMouseLeave={handleLeave}
         >
-            <UserAreaButton
-                tooltipText={hideTooltips || isOpen ? void 0 : "Call-Aktionen (Kamera, Stream, Aktivitäten, Soundboard)"}
-                icon={<VoiceToolsIcon live={isVideoOrStream} className={iconForeground} />}
-                role="button"
-                aria-label="Call-Aktionen öffnen"
-                aria-expanded={isOpen}
-                plated={nameplate != null}
-                onClick={() => {
-                    updatePosition();
-                    setPinned(v => !v);
-                }}
-            />
-        </div>
+            <VoiceToolsIcon live={isVideoOrStream} />
+        </button>,
+        slotEl
     );
 }
 
 export default definePlugin({
     name: "CompactAudioButtons",
-    description: "Fasst Audio-Buttons (Mute / Full Mute) und Call-Aktionen (Kamera, Stream, Aktivitäten, Soundboard) in kompakte Icons mit Hover/Klick-Menü zusammen.",
+    description: "1x Mute / 2x Full Mute + Hover-Menü unten und Call-Aktionen (Kamera, Stream, Aktivitäten, Soundboard) als kompaktes Hover-Icon oben im Voice-Panel.",
     tags: ["Appearance", "Voice", "Customisation"],
     authors: [Devs.Qualcord],
     dependencies: ["UserAreaAPI"],
@@ -393,12 +416,13 @@ export default definePlugin({
 
     start() {
         addUserAreaButton(AUDIO_BUTTON_ID, props => <CompactAudioHubButton {...props} />, 100);
-        addUserAreaButton(VOICE_BUTTON_ID, props => <VoiceActionsHubButton {...props} />, 101);
+        addUserAreaButton(VOICE_BUTTON_ID, () => <VoiceActionsHubButton />, 101);
     },
 
     stop() {
         removeUserAreaButton(AUDIO_BUTTON_ID);
         removeUserAreaButton(VOICE_BUTTON_ID);
+        document.querySelectorAll(".zc-voice-slot").forEach(el => el.remove());
         document.body.classList.remove("zc-voice-compact-enabled", "zc-voice-actions-open");
     },
 });
