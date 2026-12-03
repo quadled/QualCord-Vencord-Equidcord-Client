@@ -439,6 +439,17 @@ export function launchQualquester() {
                         user-select: none; -webkit-app-region: no-drag;
                     }
 
+                    #qualquester-ui.collapsed #qualquester-body,
+                    #qualquester-ui.collapsed #qualquester-logs-wrap,
+                    #orion-ui.collapsed #qualquester-body,
+                    #orion-ui.collapsed #orion-logs-wrap {
+                        display: none;
+                    }
+                    #qualquester-ui.collapsed #qualquester-head,
+                    #orion-ui.collapsed #orion-head {
+                        border-bottom: none;
+                    }
+
                     #qualquester-head, #orion-head {
                         padding: 12px 14px;
                         background: linear-gradient(135deg, rgba(124, 140, 255, 0.12), rgba(255, 255, 255, 0.02));
@@ -853,7 +864,7 @@ export function launchQualquester() {
                         <div id="qualquester-controls">
                             <span class="ctrl-btn ctrl-icon-btn" id="qualquester-refresh" title="Quests neu laden" style="display:none;">${ICONS.REFRESH}</span>
                             <span class="ctrl-btn ctrl-icon-btn" id="qualquester-opts" title="Optionen">${ICONS.OPT}</span>
-                            <span class="ctrl-btn ctrl-icon-btn" id="qualquester-close" title="Ausblenden (Shift + .)">—</span>
+                            <span class="ctrl-btn ctrl-icon-btn" id="qualquester-close" title="Minimieren">—</span>
                             <span class="ctrl-btn ctrl-stop" id="qualquester-stop" title="Questify beenden">${ICONS.STOP} STOP</span>
                         </div>
                     </div>
@@ -875,11 +886,10 @@ export function launchQualquester() {
 
                 const head = document.getElementById("qualquester-head");
 
-                let collapsed = false;
+                this.collapsed = false;
                 head.addEventListener("dblclick", e => {
                     if (e.target.closest(".ctrl-btn")) return;
-                    collapsed = !collapsed;
-                    this.root.style.height = collapsed ? "56px" : "";
+                    this.toggleCollapse();
                 });
 
                 head.addEventListener("mousedown", e => {
@@ -986,7 +996,7 @@ export function launchQualquester() {
                 });
 
                 const closeBtn = getEl("qualquester-close");
-                if (closeBtn) closeBtn.onclick = () => this.toggle();
+                if (closeBtn) closeBtn.onclick = () => this.toggleCollapse();
                 const stopBtn = getEl("qualquester-stop");
                 if (stopBtn) stopBtn.onclick = () => this.shutdown();
 
@@ -994,6 +1004,7 @@ export function launchQualquester() {
                 document.addEventListener("keydown", this._hotkey);
 
                 getEl("qualquester-opts")?.addEventListener("click", () => {
+                    if (this.collapsed) this.toggleCollapse();
                     const optsTab = document.querySelector('#qualquester-picker-form [data-tab="options"]');
                     const questsTab = document.querySelector('#qualquester-picker-form [data-tab="quests"]');
                     const panel = getEl("qualquester-options-panel");
@@ -1011,6 +1022,17 @@ export function launchQualquester() {
                 });
 
                 this.startTicker();
+            },
+
+            toggleCollapse() {
+                if (!this.root?.parentElement) return;
+                this.collapsed = !this.collapsed;
+                this.root.classList.toggle("collapsed", this.collapsed);
+                const closeBtn = document.getElementById("qualquester-close") || document.getElementById("orion-close");
+                if (closeBtn) {
+                    closeBtn.textContent = this.collapsed ? "+" : "—";
+                    closeBtn.title = this.collapsed ? "Wiederherstellen" : "Minimieren";
+                }
             },
 
             toggle() {
