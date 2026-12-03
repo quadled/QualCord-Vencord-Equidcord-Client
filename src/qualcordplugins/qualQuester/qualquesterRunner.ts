@@ -6,9 +6,11 @@
 
 // @ts-nocheck
 /*
- * QualQuester Quest Completer Runner for Qualcord
- * Powered by Qualcord Client
+ * QualQuester Quest Completer Runner for ZenCord
+ * Powered by ZenCord Client
  */
+
+import { ZENCORD_LOGO } from "../../qualcordLogo";
 
 export function launchQualquester() {
     (async () => {
@@ -18,21 +20,14 @@ export function launchQualquester() {
 
         const CONFIG = {
             NAME: "QualQuester",
-            VERSION: "v4.11.5",
-            THEME: "#5865F2", // discord blurple
+            VERSION: "v5.0.0",
+            THEME: "#7c8cff",
             SUCCESS: "#3BA55C",
             WARN: "#faa61a",
             ERR: "#f04747",
-            HIDE_ACTIVITY: false, // hide "Playing ..." while quests run (turns Discord's own
-                                            // showCurrentGame off for the duration, restores it after)
-            PLAY_SESSION_TAIL_MIN: 2, // minutes to keep a finished game quest's fake process
-                                            // running, picked at random between 40% and 100% of this
-                                            // each time. 0 drops it on the tick that crossed the
-                                            // target, which makes every session exactly as long as
-                                            // the quest requirement. Costs no extra requests: Discord
-                                            // ends the quest heartbeat itself on completion, so this
-                                            // only extends the "Playing ..." presence.
-            MAX_LOG_ITEMS: 60 // UI log limit
+            HIDE_ACTIVITY: false,
+            PLAY_SESSION_TAIL_MIN: 2,
+            MAX_LOG_ITEMS: 80
         };
 
         /* ── internal system limits (DO NOT EDIT) ─────────────────── */
@@ -45,14 +40,33 @@ export function launchQualquester() {
             IS_DESKTOP: typeof window.DiscordNative !== "undefined"
         });
 
+        const STORAGE_KEY = "zencord_qualquester_prefs_v1";
+        const loadPrefs = () => {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch {
+                return {};
+            }
+        };
+        const savePrefs = patch => {
+            try {
+                const next = { ...loadPrefs(), ...patch };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+            } catch {}
+        };
+        const savedPrefs = loadPrefs();
+
         // mutable runtime state lives here, CONFIG stays read-only
         const RUNTIME = {
             running: true,
             cleanups: new Set(), // tracks active event listeners for safe shutdown
-            autoEnroll: true, // whether to auto-enroll in quests before execution
-            autoClaim: false, // whether to try auto-claiming quest rewards
-            playSound: false, // whether to play an audio cue on quest completion
-            randomDelay: false // whether to inject randomized 1-30min idle gaps between quests (anti-detection)
+            autoEnroll: savedPrefs.autoEnroll ?? true,
+            autoClaim: savedPrefs.autoClaim ?? false,
+            hideActivity: savedPrefs.hideActivity ?? CONFIG.HIDE_ACTIVITY,
+            playSound: savedPrefs.playSound ?? false,
+            randomDelay: savedPrefs.randomDelay ?? false,
+            showLogs: savedPrefs.showLogs ?? true
         };
 
         /* ── audio cue ───────────────────────────────────────────────── */
@@ -136,16 +150,38 @@ export function launchQualquester() {
         };
 
         const ICONS = Object.freeze({
-            OPT: "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M10.56 1.1c-.46.05-.7.53-.64.98.18 1.16-.19 2.2-.98 2.53-.8.33-1.79-.15-2.49-1.1-.27-.36-.78-.52-1.14-.24-.77.59-1.45 1.27-2.04 2.04-.28.36-.12.87.24 1.14.96.7 1.43 1.7 1.1 2.49-.33.8-1.37 1.16-2.53.98-.45-.07-.93.18-.99.64a11.1 11.1 0 0 0 0 2.88c.06.46.54.7.99.64 1.16-.18 2.2.19 2.53.98.33.8-.14 1.79-1.1 2.49-.36.27-.52.78-.24 1.14.59.77 1.27 1.45 2.04 2.04.36.28.87.12 1.14-.24.7-.95 1.7-1.43 2.49-1.1.8.33 1.16 1.37.98 2.53-.07.45.18.93.64.99a11.1 11.1 0 0 0 2.88 0c.46-.06.7-.54.64-.99-.18-1.16.19-2.2.98-2.53.8-.33 1.79.14 2.49 1.1.27.36.78.52 1.14.24.77-.59 1.45-1.27 2.04-2.04.28-.36.12-.87-.24-1.14-.96-.7-1.43-1.7-1.1-2.49.33-.8 1.37-1.16 2.53-.98.45.07.93-.18.99-.64a11.1 11.1 0 0 0 0-2.88c-.06-.46-.54-.7-.99-.64-1.16.18-2.2-.19-2.53-.98-.33-.8.14-1.79 1.1-2.49.36-.27.52-.78.24-1.14a11.07 11.07 0 0 0-2.04-2.04c-.36-.28-.87-.12-1.14.24-.7.96-1.7 1.43-2.49 1.1-.8-.33-1.16-1.37-.98-2.53.07-.45-.18-.93-.64-.99a11.1 11.1 0 0 0-2.88 0ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z\"/></svg>",
-            BOLT: "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M11 21h-1l1-7H7.5c-.58 0-.57-.32-.29-.62L14.5 3h1l-1 7h3.5c.58 0 .57.32.29.62L11 21z\"/></svg>",
-            VIDEO: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z\"/></svg>",
-            GAME: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z\"/></svg>",
-            STREAM: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z\"/></svg>",
-            ACTIVITY: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z\"/></svg>",
-            CHECK: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z\"/></svg>",
-            CLOCK: "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.59 8 8-3.59 8-8 8z\"/><path d=\"M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z\"/></svg>",
-            STOP: "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M6 6h12v12H6z\"/></svg>"
+            ZENCORD: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 100 100\" fill=\"none\"><defs><linearGradient id=\"qqZenGrad\" x1=\"10\" y1=\"10\" x2=\"90\" y2=\"90\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#979797\"/><stop offset=\"1\" stop-color=\"#000000\"/></linearGradient></defs><rect x=\"5\" y=\"5\" width=\"90\" height=\"90\" rx=\"26\" fill=\"#171719\" stroke=\"#383a42\" stroke-width=\"3\"/><path d=\"M 50 20 C 33 20 20 33 20 50 C 20 67 33 80 50 80 C 65 80 77 69 79 55\" stroke=\"url(#qqZenGrad)\" stroke-width=\"6\" stroke-linecap=\"round\"/><circle cx=\"50\" cy=\"50\" r=\"15\" fill=\"#f8f8f8\"/><circle cx=\"50\" cy=\"20\" r=\"4\" fill=\"#8a8a8a\"/><circle cx=\"79\" cy=\"55\" r=\"4\" fill=\"#3a3a3a\"/></svg>",
+            OPT: "<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M10.56 1.1c-.46.05-.7.53-.64.98.18 1.16-.19 2.2-.98 2.53-.8.33-1.79-.15-2.49-1.1-.27-.36-.78-.52-1.14-.24-.77.59-1.45 1.27-2.04 2.04-.28.36-.12.87.24 1.14.96.7 1.43 1.7 1.1 2.49-.33.8-1.37 1.16-2.53.98-.45-.07-.93.18-.99.64a11.1 11.1 0 0 0 0 2.88c.06.46.54.7.99.64 1.16-.18 2.2.19 2.53.98.33.8-.14 1.79-1.1 2.49-.36.27-.52.78-.24 1.14.59.77 1.27 1.45 2.04 2.04.36.28.87.12 1.14-.24.7-.95 1.7-1.43 2.49-1.1.8.33 1.16 1.37.98 2.53-.07.45.18.93.64.99a11.1 11.1 0 0 0 2.88 0c.46-.06.7-.54.64-.99-.18-1.16.19-2.2.98-2.53.8-.33 1.79.14 2.49 1.1.27.36.78.52 1.14.24.77-.59 1.45-1.27 2.04-2.04.28-.36.12-.87-.24-1.14-.96-.7-1.43-1.7-1.1-2.49.33-.8 1.37-1.16 2.53-.98.45.07.93-.18.99-.64a11.1 11.1 0 0 0 0-2.88c-.06-.46-.54-.7-.99-.64-1.16.18-2.2-.19-2.53-.98-.33-.8.14-1.79 1.1-2.49.36-.27.52-.78.24-1.14a11.07 11.07 0 0 0-2.04-2.04c-.36-.28-.87-.12-1.14.24-.7.96-1.7 1.43-2.49 1.1-.8-.33-1.16-1.37-.98-2.53.07-.45-.18-.93-.64-.99a11.1 11.1 0 0 0-2.88 0ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z\"/></svg>",
+            REFRESH: "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12a9 9 0 1 1-2.64-6.36\"/><polyline points=\"21 3 21 9 15 9\"/></svg>",
+            SEARCH: "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" y1=\"21\" x2=\"16.65\" y2=\"16.65\"/></svg>",
+            ORB: "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 15.5a5.5 5.5 0 1 1 5.5-5.5 5.5 5.5 0 0 1-5.5 5.5Z\"/></svg>",
+            BOLT: "<svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M11 21h-1l1-7H7.5c-.58 0-.57-.32-.29-.62L14.5 3h1l-1 7h3.5c.58 0 .57.32.29.62L11 21z\"/></svg>",
+            VIDEO: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M10 16.5l6-4.5-6-4.5v9zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z\"/></svg>",
+            GAME: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z\"/></svg>",
+            STREAM: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z\"/></svg>",
+            ACTIVITY: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z\"/></svg>",
+            CHECK: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z\"/></svg>",
+            CLOCK: "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.59 8 8-3.59 8-8 8z\"/><path d=\"M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z\"/></svg>",
+            STOP: "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M6 6h12v12H6z\"/></svg>"
         });
+
+        const fmtDuration = sec => {
+            const s = Math.max(0, Math.floor(sec || 0));
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            const h = Math.floor(m / 60);
+            const mm = m % 60;
+            if (h > 0) return `${h}:${String(mm).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+            return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+        };
+
+        const fmtTargetShort = (sec, type) => {
+            if (type === "ACHIEVEMENT") return `${sec} Ziel(e)`;
+            const s = Math.max(0, Math.floor(sec || 0));
+            if (s < 60) return `${s} Sek.`;
+            const m = Math.round(s / 60);
+            return `${m} Min.`;
+        };
 
         const CONST = Object.freeze({
             ID: "1412491570820812933",
@@ -358,6 +394,7 @@ export function launchQualquester() {
 
         const Logger = {
             root: null, tasks: new Map(), tickerId: null, _hotkey: null,
+            logCount: 0, logsCollapsed: !RUNTIME.showLogs, _onRefreshQuests: null,
 
             init() {
                 const oldUI = document.getElementById("qualquester-ui") || document.getElementById("orion-ui"); if (oldUI) oldUI.remove();
@@ -366,145 +403,462 @@ export function launchQualquester() {
                 const style = document.createElement("style");
                 style.id = "qualquester-styles";
                 style.innerHTML = `
-                    @keyframes slideIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-                    @keyframes fadeOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.95); margin: 0; padding: 0; height: 0; border: none; } }
+                    @keyframes qqSlideIn {
+                        from { transform: translateY(-14px) scale(0.98); opacity: 0; }
+                        to { transform: translateY(0) scale(1); opacity: 1; }
+                    }
+                    @keyframes qqFadeOut {
+                        from { opacity: 1; transform: scale(1); }
+                        to { opacity: 0; transform: scale(0.96); margin: 0; padding: 0; height: 0; border: none; }
+                    }
+                    @keyframes qqSpin {
+                        from { transform: rotate(0deg); }
+                        to { transform: rotate(360deg); }
+                    }
+                    @keyframes qqPulse {
+                        0%, 100% { opacity: 1; }
+                        50% { opacity: 0.45; }
+                    }
 
                     #qualquester-ui, #orion-ui {
-                        position: fixed; top: 32px; left: auto; right: 20px; width: 380px;
-                        max-height: 53vh;
-                        background: var(--background-base-low); color: var(--text-default);
-                        border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
-                        box-shadow: var(--shadow-button-overlay); z-index: 1001;
-                        font-family: var(--font-primary);
-                        overflow: hidden; animation: slideIn 0.3s ease; 
+                        position: fixed; top: 44px; left: auto; right: 20px; width: 424px;
+                        max-height: 74vh;
+                        background: rgba(15, 16, 21, 0.94);
+                        backdrop-filter: blur(22px) saturate(140%);
+                        -webkit-backdrop-filter: blur(22px) saturate(140%);
+                        color: #e4e6eb;
+                        border: 1px solid rgba(255, 255, 255, 0.09);
+                        border-radius: 16px;
+                        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+                        z-index: 1001;
+                        font-family: var(--font-primary, "gg sans", "Segoe UI", sans-serif);
+                        overflow: hidden;
+                        animation: qqSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
                         display: flex; flex-direction: column; box-sizing: border-box;
-                        user-select: none;-webkit-app-region: no-drag;
+                        user-select: none; -webkit-app-region: no-drag;
                     }
 
-                    #qualquester-head, #orion-head { padding: 12px 16px; background: var(--background-mod-muted); flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-subtle); cursor: grab; }
-                    #qualquester-head.dragging, #orion-head.dragging { cursor: grabbing; background: var(--control-secondary-background-default); }
-                    #qualquester-title, #orion-title { font-weight: 700; font-size: 15px; color: var(--text-strong); display: flex; align-items: center; gap: 8px; }
-                    #qualquester-title svg, #orion-title svg { color: var(--text-brand); }
-                    .dev-credit { font-size: 12px; margin-left: -4px; padding-top: 2px; font-weight: 500; color: var(--text-muted); }
+                    #qualquester-head, #orion-head {
+                        padding: 12px 14px;
+                        background: linear-gradient(135deg, rgba(124, 140, 255, 0.12), rgba(255, 255, 255, 0.02));
+                        flex: 0 0 auto;
+                        display: flex; justify-content: space-between; align-items: center;
+                        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+                        cursor: grab;
+                    }
+                    #qualquester-head.dragging, #orion-head.dragging { cursor: grabbing; background: rgba(124, 140, 255, 0.16); }
 
-                    #qualquester-controls, #orion-controls { display: flex; gap: 10px; align-items: center; }
-                    .ctrl-btn { cursor: pointer; transition: 0.2s; display: flex; align-items: center; }
-                    .ctrl-hide, .ctrl-opts { font-size: 11px; font-weight: 600; color: var(--text-muted); }
-                    .ctrl-hide:hover, .ctrl-opts:hover { color: var(--text-default); }
-                    .ctrl-stop { font-size: 11px; font-weight: 700; gap: 4px; padding: 3px 8px 3px 6px; border-radius: var(--radius-sm); background: transparent; border: 1px solid var(--control-critical-primary-background-default); color: var(--control-critical-primary-background-default); }
-                    .ctrl-stop:hover { background: var(--control-critical-primary-background-default); color: #fff; }
+                    #qualquester-title, #orion-title {
+                        font-weight: 800; font-size: 14px; color: #ffffff;
+                        display: flex; align-items: center; gap: 9px; letter-spacing: -0.2px;
+                    }
+                    .qq-title-stack { display: flex; flex-direction: column; line-height: 1.15; }
+                    .qq-title-row { display: flex; align-items: center; gap: 6px; }
+                    .qq-ver-pill {
+                        font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+                        background: rgba(124, 140, 255, 0.18); color: #b8c2ff;
+                        border: 1px solid rgba(124, 140, 255, 0.3);
+                    }
+                    .dev-credit { font-size: 10.5px; font-weight: 500; color: rgba(255, 255, 255, 0.5); }
 
-                    #qualquester-logs, #orion-logs { padding: 10px 14px; background: var(--background-base-lower); flex: 0 0 auto; font-family: 'Consolas', 'Monaco', monospace; font-size: 11px; height: 110px; overflow-y: auto; border-top: 1px solid var(--border-subtle); scroll-behavior: smooth; }
-                    .log-item { margin-bottom: 6px; display: flex; gap: 8px; line-height: 1.4; padding-bottom: 4px; }
-                    .log-ts { opacity: 0.5; min-width: 50px; font-size: 10px; }
-                    .c-info { color: var(--text-feedback-info); opacity: .8; } .c-success { color: var(--text-feedback-positive); } .c-err { color: var(--text-feedback-critical); } .c-warn { color: var(--text-feedback-warning); } .c-debug { color: #949ba4; }
+                    #qualquester-controls, #orion-controls { display: flex; gap: 6px; align-items: center; }
+                    .ctrl-btn {
+                        cursor: pointer; transition: all 0.15s ease;
+                        display: inline-flex; align-items: center; justify-content: center;
+                        border-radius: 8px;
+                    }
+                    .ctrl-icon-btn {
+                        width: 28px; height: 28px;
+                        background: rgba(255, 255, 255, 0.05);
+                        border: 1px solid rgba(255, 255, 255, 0.08);
+                        color: rgba(255, 255, 255, 0.72);
+                        font-size: 12px; font-weight: 700;
+                    }
+                    .ctrl-icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+                    .ctrl-icon-btn.active { background: rgba(124, 140, 255, 0.24); border-color: rgba(124, 140, 255, 0.5); color: #ffffff; }
+                    .ctrl-icon-btn.spinning svg { animation: qqSpin 0.8s linear infinite; }
+                    .ctrl-stop {
+                        height: 28px; padding: 0 10px; gap: 5px;
+                        font-size: 11px; font-weight: 700;
+                        background: rgba(242, 63, 66, 0.14);
+                        border: 1px solid rgba(242, 63, 66, 0.42);
+                        color: #ff6b6e;
+                    }
+                    .ctrl-stop:hover { background: #f23f42; border-color: #f23f42; color: #ffffff; }
 
-                    #qualquester-body, #orion-body { flex: 1 1 auto; padding: 12px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+                    #qualquester-body, #orion-body {
+                        flex: 1 1 auto; padding: 12px 14px; min-height: 0;
+                        overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+                    }
 
-                    #qualquester-picker-form, #orion-picker-form { display: flex; flex-direction: column; min-height: 0; }
+                    #qualquester-picker-form, #orion-picker-form {
+                        display: flex; flex-direction: column; min-height: 0; flex: 1; gap: 10px;
+                    }
 
-                    #qualquester-ui ::-webkit-scrollbar, #orion-ui ::-webkit-scrollbar { width: 4px; height: 4px; }
+                    #qualquester-ui ::-webkit-scrollbar, #orion-ui ::-webkit-scrollbar { width: 5px; height: 5px; }
                     #qualquester-ui ::-webkit-scrollbar-track, #orion-ui ::-webkit-scrollbar-track { background: transparent; }
-                    #qualquester-ui ::-webkit-scrollbar-thumb, #orion-ui ::-webkit-scrollbar-thumb { background: var(--scrollbar-auto-scrollbar-color-thumb); border-radius: 4px; }
-
-                    .task-card { 
-                        --state-color: var(--ansi-bright-blue);
-                        --icon-bg-opacity: 15%;
-                        --icon-color: var(--state-color);
-
-                        display: flex; gap: 12px; padding: 10px 12px; margin-bottom: 8px; align-items: center;
-                        background: var(--control-secondary-background-default); 
-                        border-radius: var(--radius-sm); border: 1px solid var(--border-muted); 
-                        border-left: 4px solid var(--state-color);
-                        box-shadow: var(--shadow-low); transition: 0.3s; flex-shrink: 0;
+                    #qualquester-ui ::-webkit-scrollbar-thumb, #orion-ui ::-webkit-scrollbar-thumb {
+                        background: rgba(255, 255, 255, 0.14); border-radius: 999px;
                     }
-                    .task-card.removing { animation: fadeOut 0.4s forwards; }
-                    .task-card.done { --state-color: var(--ansi-green); --icon-bg-opacity: 100%; --icon-color: #fff; }
-                    .task-card.failed { --state-color: var(--ansi-red); }
-                    .task-card.pending { --state-color: var(--ansi-bright-yellow); }
+                    #qualquester-ui ::-webkit-scrollbar-thumb:hover, #orion-ui ::-webkit-scrollbar-thumb:hover {
+                        background: rgba(255, 255, 255, 0.28);
+                    }
 
-                    .task-icon { position: relative; width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto; background-color: color-mix(in srgb, var(--state-color) var(--icon-bg-opacity), transparent); display: flex; align-items: center; justify-content: center; }
+                    .qq-stats-row {
+                        display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex-shrink: 0;
+                    }
+                    .qq-stat-card {
+                        background: rgba(255, 255, 255, 0.035);
+                        border: 1px solid rgba(255, 255, 255, 0.07);
+                        border-radius: 10px; padding: 8px 11px;
+                        display: flex; flex-direction: column; gap: 2px;
+                    }
+                    .qq-stat-label {
+                        font-size: 10px; font-weight: 700; text-transform: uppercase;
+                        letter-spacing: 0.5px; color: rgba(255, 255, 255, 0.48);
+                        display: flex; align-items: center; gap: 4px;
+                    }
+                    .qq-stat-val {
+                        font-size: 14px; font-weight: 800; color: #ffffff;
+                        font-variant-numeric: tabular-nums;
+                    }
+                    .qq-stat-val.accent { color: #94a3ff; }
 
-                    .task-card.running .task-icon::before { content: ''; position: absolute; inset: 0; border-radius: 50%; z-index: 1; background: conic-gradient(lch(71 59 139) 0% var(--p, 0%), var(--border-subtle) var(--p, 0%) 100%); -webkit-mask-image: radial-gradient(circle at center, transparent 16px, black 17px); mask-image: radial-gradient(circle at center, transparent 16px, black 17px); }
+                    .qq-tabs {
+                        display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+                        background: rgba(0, 0, 0, 0.28); padding: 4px; border-radius: 10px;
+                        border: 1px solid rgba(255, 255, 255, 0.06); flex-shrink: 0;
+                    }
+                    .qq-tab-btn {
+                        border: none; border-radius: 7px; padding: 6px 10px;
+                        font-size: 12px; font-weight: 700; cursor: pointer;
+                        background: transparent; color: rgba(255, 255, 255, 0.58);
+                        transition: all 0.15s ease; font-family: inherit;
+                    }
+                    .qq-tab-btn.active {
+                        background: rgba(124, 140, 255, 0.2);
+                        color: #ffffff;
+                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+                    }
 
-                    .task-icon-inner { z-index: 2; color: var(--icon-color); display: flex; transition: filter 0.2s, opacity 0.2s; }
-                    .task-card.running:hover .task-icon-inner { filter: blur(2px); opacity: 0.3; }
+                    .qq-search-wrap {
+                        position: relative; display: flex; align-items: center; flex-shrink: 0;
+                    }
+                    .qq-search-icon {
+                        position: absolute; left: 10px; color: rgba(255, 255, 255, 0.42);
+                        pointer-events: none; display: flex;
+                    }
+                    .qq-search-input {
+                        width: 100%; box-sizing: border-box;
+                        padding: 8px 10px 8px 32px;
+                        border-radius: 9px;
+                        border: 1px solid rgba(255, 255, 255, 0.08);
+                        background: rgba(255, 255, 255, 0.04);
+                        color: #ffffff; font-size: 12.5px; font-family: inherit; outline: none;
+                        transition: border-color 0.15s, background-color 0.15s;
+                    }
+                    .qq-search-input:focus {
+                        border-color: rgba(124, 140, 255, 0.65);
+                        background: rgba(255, 255, 255, 0.06);
+                    }
+                    .qq-search-input::placeholder { color: rgba(255, 255, 255, 0.36); }
 
-                    .task-icon-overlay { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--text-default); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
-                    .task-card.running:hover .task-icon-overlay { opacity: 1; }
+                    .reward-filters { display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
+                    .reward-filter, .type-filter {
+                        background: rgba(255, 255, 255, 0.04);
+                        border: 1px solid rgba(255, 255, 255, 0.14);
+                        padding: 4px 9px; border-radius: 999px;
+                        font-size: 10.5px; font-weight: 700; cursor: pointer;
+                        transition: 0.15s; color: rgba(255, 255, 255, 0.85); font-family: inherit;
+                    }
+                    .reward-filter:hover, .type-filter:hover { background: rgba(255, 255, 255, 0.1); }
+                    .reward-filter.off, .type-filter.off {
+                        background: transparent; opacity: 0.38; border-color: rgba(255, 255, 255, 0.08);
+                    }
 
-                    .task-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; justify-content: center; }
-                    .task-status { font-size: 10px; font-weight: 800; color: var(--state-color); text-transform: uppercase; letter-spacing: 0.5px; }
-                    .task-name { font-size: 13px; font-weight: 700; color: var(--text-strong); letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-                    .task-meta { font-size: 11px; font-weight: 700; color: var(--text-muted); display: flex; justify-content: space-between; }
-                    .task-actions { flex: 0 0 auto; display: flex; align-items: center; margin-left: 4px; }
+                    .picker-quest-list {
+                        display: flex; flex-direction: column; gap: 7px;
+                        flex: 1 1 auto; min-height: 90px; max-height: 310px;
+                        overflow-y: auto; padding-right: 3px;
+                    }
 
-                    .claim-btn, .goto-btn { padding: 6px 10px; border: none; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.2s; text-transform: uppercase; letter-spacing: 0.2px; white-space: nowrap; font-family: inherit; color: #fff; }
-                    .claim-btn { background: var(--control-connected-background-default); }
-                    .claim-btn:hover:not(:disabled) { background: var(--control-connected-background-hover); }
-                    .claim-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-                    .claim-btn.failed { background: var(--control-secondary-background-active); color: var(--text-default); }
-                    .goto-btn { background: var(--control-primary-background-default); }
-                    .goto-btn:hover:not(:disabled) { background: var(--control-primary-background-hover); }
-
-                    .picker-section-title { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; flex-shrink: 0; }
-                    .reward-filters { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; flex-shrink: 0; }
-
-                    .reward-filter, .type-filter { background-color: transparent; border: 2px solid; padding: 4px 10px; border-radius: 24px; font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; color: var(--text-subtle); font-family: inherit; }
-                    .reward-filter:hover, .type-filter:hover { background-color: color-mix(in srgb, currentColor 25%, transparent); }
-                    .reward-filter.off, .type-filter.off { background: transparent; color: var(--text-muted); opacity: 0.4; }
-
-                    .picker-quest-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 50px; overflow-y: auto; padding-right: 4px; }
-
-                    .quest-pick { display: flex; gap: 12px; padding: 10px; background: var(--control-secondary-background-default); border-radius: var(--radius-sm); border: 1px solid var(--border-muted); border-left-width: 4px; cursor: pointer; transition: 0.2s; align-items: center; user-select: none; flex-shrink: 0; }
-                    .quest-pick:hover { filter: brightness(1.15); }
+                    .quest-pick {
+                        display: flex; gap: 10px; padding: 10px 11px;
+                        background: rgba(255, 255, 255, 0.035);
+                        border-radius: 10px;
+                        border: 1px solid rgba(255, 255, 255, 0.07);
+                        cursor: pointer; transition: all 0.15s ease;
+                        align-items: center; user-select: none; flex-shrink: 0;
+                    }
+                    .quest-pick:hover {
+                        background: rgba(255, 255, 255, 0.065);
+                        border-color: rgba(255, 255, 255, 0.14);
+                    }
+                    .quest-pick.checked {
+                        background: rgba(124, 140, 255, 0.09);
+                        border-color: rgba(124, 140, 255, 0.34);
+                    }
                     .quest-pick.hidden { display: none !important; }
 
-                    .native-cb { appearance: none; width: 20px; height: 20px; margin: 0; flex-shrink: 0; border: 1px solid var(--checkbox-border-default); border-radius: var(--radius-xs); background: transparent; cursor: pointer; transition: 0.15s; display: grid; place-content: center; }
+                    .qq-pick-icon {
+                        width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+                        display: flex; align-items: center; justify-content: center;
+                        background: rgba(255, 255, 255, 0.06); color: #c7d0ff;
+                    }
+
+                    .native-cb {
+                        appearance: none; width: 18px; height: 18px; margin: 0; flex-shrink: 0;
+                        border: 1.5px solid rgba(255, 255, 255, 0.25);
+                        border-radius: 5px; background: rgba(0, 0, 0, 0.25);
+                        cursor: pointer; transition: 0.15s; display: grid; place-content: center;
+                    }
                     .native-cb::before {
-                        content: ''; width: 12px; height: 12px; opacity: 0; transition: 0.1s;
+                        content: ''; width: 11px; height: 11px; opacity: 0; transition: 0.1s;
                         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
                         background-size: contain; background-repeat: no-repeat; background-position: center;
                     }
-                    .native-cb:checked { background: var(--checkbox-background-selected-default); border-color: var(--checkbox-border-selected-default); }
+                    .native-cb:checked { background: #5865F2; border-color: #7c8cff; }
                     .native-cb:checked::before { opacity: 1; }
 
+                    .qq-badges-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 3px; }
+                    .qq-chip {
+                        font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+                        background: rgba(255, 255, 255, 0.07); color: rgba(255, 255, 255, 0.72);
+                        letter-spacing: 0.2px;
+                    }
+                    .qq-chip.enrolled { background: rgba(35, 165, 90, 0.16); color: #57f287; }
+
+                    .picker-section-title {
+                        font-size: 10.5px; font-weight: 700; color: rgba(255, 255, 255, 0.5);
+                        margin: 4px 0 6px; text-transform: uppercase; letter-spacing: 0.6px; flex-shrink: 0;
+                    }
                     .picker-options { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
-                    .qualquester-option, .orion-option { display: flex; justify-content: space-between; align-items: center; background: var(--control-secondary-background-default); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-muted); }
-                    .qualquester-option-label, .orion-option-label { font-size: 13px; font-weight: 500; color: var(--text-default); }
+                    .qualquester-option, .orion-option {
+                        display: flex; justify-content: space-between; align-items: center; gap: 10px;
+                        background: rgba(255, 255, 255, 0.035);
+                        padding: 9px 12px; border-radius: 10px;
+                        border: 1px solid rgba(255, 255, 255, 0.07);
+                    }
+                    .qualquester-option-label, .orion-option-label {
+                        font-size: 12.5px; font-weight: 600; color: #e4e6eb;
+                        display: flex; flex-direction: column; gap: 2px;
+                    }
+                    .qq-opt-sub { font-size: 11px; font-weight: 400; color: rgba(255, 255, 255, 0.45); }
 
-                    .native-toggle { appearance: none; width: 40px; height: 20px; margin: 0; flex-shrink: 0; background: var(--control-secondary-background-default); border-radius: 12px; cursor: pointer; position: relative; transition: 0.2s; border: 1px solid var(--border-muted); }
-                    .native-toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: white; border-radius: 50%; box-shadow: var(--shadow-low); transition: 0.2s; }
-                    .native-toggle:checked { background: var(--control-primary-background-default); }
-                    .native-toggle:checked::after { transform: translateX(20px); }
+                    .native-toggle {
+                        appearance: none; width: 38px; height: 20px; margin: 0; flex-shrink: 0;
+                        background: rgba(255, 255, 255, 0.12); border-radius: 999px;
+                        cursor: pointer; position: relative; transition: 0.2s;
+                        border: 1px solid rgba(255, 255, 255, 0.12);
+                    }
+                    .native-toggle::after {
+                        content: ''; position: absolute; top: 2px; left: 2px;
+                        width: 14px; height: 14px; background: white; border-radius: 50%;
+                        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); transition: 0.2s;
+                    }
+                    .native-toggle:checked { background: #5865F2; border-color: #7c8cff; }
+                    .native-toggle:checked::after { transform: translateX(18px); }
 
-                    .orb-total { display: none; padding-top: 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: #5865F2; text-align: center; flex-shrink: 0; }
-                    .picker-actions { display: flex; gap: 10px; padding-top: 12px; flex-shrink: 0; }
-                    .quest-pick-btn { flex: 1; padding: 10px; border: 1px solid; border-radius: var(--radius-sm, 8px); font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; color: #fff;}
-                    .quest-pick-btn.start { background-color: var(--control-connected-background-default); border-color: var(--control-connected-border-default); }
-                    .quest-pick-btn.start:hover:not(:disabled) { background: var(--control-connected-background-hover); border-color: var(--control-connected-border-hover); }
-                    .quest-pick-btn.deselect { background-color: var(--control-secondary-background-default); border-color: var(--control-secondary-border-default); color: var(--text-default); }
-                    .quest-pick-btn.deselect:hover:not(:disabled) { background: var(--control-secondary-background-hover); }
-                    .quest-pick-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+                    .picker-actions { display: flex; gap: 8px; padding-top: 4px; flex-shrink: 0; }
+                    .quest-pick-btn {
+                        flex: 1; padding: 9px 12px; border-radius: 10px;
+                        font-size: 12.5px; font-weight: 700; cursor: pointer; transition: 0.15s;
+                        display: flex; align-items: center; justify-content: center; gap: 6px;
+                        font-family: inherit; color: #fff; border: 1px solid transparent;
+                    }
+                    .quest-pick-btn.start {
+                        flex: 1.35;
+                        background: linear-gradient(135deg, #5865F2, #7c5cff);
+                        box-shadow: 0 4px 16px rgba(88, 101, 242, 0.35);
+                    }
+                    .quest-pick-btn.start:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+                    .quest-pick-btn.deselect {
+                        background: rgba(255, 255, 255, 0.06);
+                        border-color: rgba(255, 255, 255, 0.1);
+                        color: rgba(255, 255, 255, 0.85);
+                    }
+                    .quest-pick-btn.deselect:hover:not(:disabled) { background: rgba(255, 255, 255, 0.11); }
+                    .quest-pick-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+                    /* Runner view */
+                    .qq-overall-card {
+                        background: rgba(255, 255, 255, 0.035);
+                        border: 1px solid rgba(255, 255, 255, 0.07);
+                        border-radius: 10px; padding: 9px 12px; flex-shrink: 0;
+                    }
+                    .qq-overall-top {
+                        display: flex; justify-content: space-between; align-items: center;
+                        font-size: 11.5px; font-weight: 700; color: #ffffff; margin-bottom: 6px;
+                    }
+                    .qq-overall-bar-bg {
+                        width: 100%; height: 6px; border-radius: 999px;
+                        background: rgba(255, 255, 255, 0.08); overflow: hidden;
+                    }
+                    .qq-overall-bar-fill {
+                        height: 100%; border-radius: 999px;
+                        background: linear-gradient(90deg, #5865F2, #57f287);
+                        transition: width 0.35s ease;
+                    }
+
+                    .task-card {
+                        --state-color: #7c8cff;
+                        --icon-bg-opacity: 16%;
+                        --icon-color: var(--state-color);
+
+                        position: relative; overflow: hidden;
+                        display: flex; flex-direction: column; gap: 8px;
+                        padding: 10px 12px;
+                        background: rgba(255, 255, 255, 0.035);
+                        border-radius: 11px;
+                        border: 1px solid rgba(255, 255, 255, 0.08);
+                        transition: 0.25s; flex-shrink: 0;
+                    }
+                    .task-card.removing { animation: qqFadeOut 0.38s forwards; }
+                    .task-card.done { --state-color: #3ba55c; --icon-bg-opacity: 100%; --icon-color: #fff; border-color: rgba(59, 165, 92, 0.32); }
+                    .task-card.failed { --state-color: #f23f42; border-color: rgba(242, 63, 66, 0.35); }
+                    .task-card.pending { --state-color: #faa61a; }
+                    .task-card-main { display: flex; gap: 11px; align-items: center; }
+
+                    .task-icon {
+                        position: relative; width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto;
+                        background-color: color-mix(in srgb, var(--state-color) var(--icon-bg-opacity), transparent);
+                        display: flex; align-items: center; justify-content: center;
+                    }
+                    .task-card.running .task-icon::before {
+                        content: ''; position: absolute; inset: 0; border-radius: 50%; z-index: 1;
+                        background: conic-gradient(var(--state-color) 0% var(--p, 0%), rgba(255, 255, 255, 0.1) var(--p, 0%) 100%);
+                        -webkit-mask-image: radial-gradient(circle at center, transparent 16px, black 17px);
+                        mask-image: radial-gradient(circle at center, transparent 16px, black 17px);
+                    }
+                    .task-icon-inner { z-index: 2; color: var(--icon-color); display: flex; transition: filter 0.2s, opacity 0.2s; }
+                    .task-card.running:hover .task-icon-inner { filter: blur(2px); opacity: 0.25; }
+                    .task-icon-overlay {
+                        position: absolute; inset: 0; z-index: 3;
+                        display: flex; align-items: center; justify-content: center;
+                        font-size: 10.5px; font-weight: 800; color: #ffffff;
+                        opacity: 0; transition: opacity 0.2s; pointer-events: none;
+                    }
+                    .task-card.running:hover .task-icon-overlay { opacity: 1; }
+
+                    .task-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; justify-content: center; }
+                    .task-status-row { display: flex; align-items: center; gap: 6px; }
+                    .task-status {
+                        font-size: 9.5px; font-weight: 800; color: var(--state-color);
+                        background: color-mix(in srgb, var(--state-color) 16%, transparent);
+                        padding: 1px 6px; border-radius: 4px;
+                        text-transform: uppercase; letter-spacing: 0.4px;
+                    }
+                    .task-pct-label { font-size: 10.5px; font-weight: 700; color: rgba(255, 255, 255, 0.65); font-variant-numeric: tabular-nums; }
+                    .task-name { font-size: 13px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+                    .task-meta { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.55); display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+                    .task-actions { flex: 0 0 auto; display: flex; align-items: center; }
+
+                    .task-bar-track {
+                        width: 100%; height: 4px; border-radius: 999px;
+                        background: rgba(255, 255, 255, 0.08); overflow: hidden;
+                    }
+                    .task-bar-fill {
+                        height: 100%; border-radius: 999px;
+                        background: var(--state-color);
+                        transition: width 0.35s ease;
+                    }
+
+                    .claim-btn, .goto-btn {
+                        padding: 6px 10px; border: none; border-radius: 8px;
+                        font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s;
+                        white-space: nowrap; font-family: inherit; color: #fff;
+                    }
+                    .claim-btn { background: #23a55a; }
+                    .claim-btn:hover:not(:disabled) { background: #1e8e4c; }
+                    .claim-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+                    .claim-btn.failed { background: rgba(255, 255, 255, 0.12); color: #e4e6eb; }
+                    .goto-btn { background: #5865F2; }
+                    .goto-btn:hover:not(:disabled) { background: #4752c4; }
+
+                    /* Log drawer */
+                    #qualquester-logs-wrap {
+                        flex: 0 0 auto;
+                        background: rgba(0, 0, 0, 0.28);
+                        border-top: 1px solid rgba(255, 255, 255, 0.07);
+                    }
+                    .qq-logs-head {
+                        display: flex; justify-content: space-between; align-items: center;
+                        padding: 6px 14px; cursor: pointer;
+                        font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+                        letter-spacing: 0.5px; color: rgba(255, 255, 255, 0.55);
+                    }
+                    .qq-logs-head:hover { color: #ffffff; }
+                    .qq-logs-right { display: flex; align-items: center; gap: 8px; }
+                    .qq-log-clear {
+                        background: transparent; border: none; color: rgba(255, 255, 255, 0.45);
+                        font-size: 10px; font-weight: 700; cursor: pointer; padding: 2px 6px; border-radius: 4px;
+                    }
+                    .qq-log-clear:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+                    #qualquester-logs, #orion-logs {
+                        padding: 6px 14px 10px;
+                        font-family: 'Cascadia Code', 'Consolas', 'Monaco', monospace;
+                        font-size: 11px; height: 104px; overflow-y: auto; scroll-behavior: smooth;
+                    }
+                    #qualquester-logs.collapsed { display: none; }
+                    .log-item { margin-bottom: 4px; display: flex; gap: 7px; line-height: 1.38; align-items: flex-start; }
+                    .log-ts { opacity: 0.42; min-width: 52px; font-size: 10px; flex-shrink: 0; }
+                    .c-info { color: #9db1ff; } .c-success { color: #57f287; } .c-err { color: #ff7376; } .c-warn { color: #fee75c; } .c-debug { color: #949ba4; }
+
+                    .qq-empty-state {
+                        text-align: center; padding: 24px 14px;
+                        display: flex; flex-direction: column; align-items: center; gap: 10px;
+                    }
+                    .qq-empty-icon {
+                        width: 48px; height: 48px; border-radius: 14px;
+                        background: rgba(87, 242, 135, 0.14); color: #57f287;
+                        display: flex; align-items: center; justify-content: center;
+                    }
                 `;
                 document.head.appendChild(style);
 
                 this.root = document.createElement("div");
                 this.root.id = "qualquester-ui";
+
+                if (savedPrefs.pos && typeof savedPrefs.pos.left === "number" && typeof savedPrefs.pos.top === "number") {
+                    const maxLeft = Math.max(12, window.innerWidth - 436);
+                    const maxTop = Math.max(12, window.innerHeight - 80);
+                    this.root.style.left = `${Math.max(12, Math.min(savedPrefs.pos.left, maxLeft))}px`;
+                    this.root.style.top = `${Math.max(12, Math.min(savedPrefs.pos.top, maxTop))}px`;
+                    this.root.style.right = "auto";
+                }
+
                 this.root.innerHTML = `
                     <div id="qualquester-head">
-                        <span id="qualquester-title">${ICONS.BOLT} ${CONFIG.NAME}
-                            <span class="dev-credit">by Qualcord</span>
-                            <span style="opacity:0.6; font-size:10px; margin-left:4px; padding-top: 3px; font-weight:500;">${CONFIG.VERSION}</span>
+                        <span id="qualquester-title">
+                            ${ICONS.ZENCORD}
+                            <span class="qq-title-stack">
+                                <span class="qq-title-row">
+                                    <span>${CONFIG.NAME}</span>
+                                    <span class="qq-ver-pill">${CONFIG.VERSION}</span>
+                                </span>
+                                <span class="dev-credit">by ZenCord</span>
+                            </span>
                         </span>
                         <div id="qualquester-controls">
-                            <span class="ctrl-btn ctrl-stop" id="qualquester-stop" title="Stop script">${ICONS.STOP} STOP</span>
-                            <span class="ctrl-btn ctrl-hide" id="qualquester-close" title="Shift + .">HIDE</span>
-                            <span class="ctrl-btn ctrl-opts" id="qualquester-opts" title="Options">${ICONS.OPT}</span>
+                            <span class="ctrl-btn ctrl-icon-btn" id="qualquester-refresh" title="Quests neu laden" style="display:none;">${ICONS.REFRESH}</span>
+                            <span class="ctrl-btn ctrl-icon-btn" id="qualquester-opts" title="Optionen">${ICONS.OPT}</span>
+                            <span class="ctrl-btn ctrl-icon-btn" id="qualquester-close" title="Ausblenden (Shift + .)">—</span>
+                            <span class="ctrl-btn ctrl-stop" id="qualquester-stop" title="QualQuester beenden">${ICONS.STOP} STOP</span>
                         </div>
                     </div>
-                    <div id="qualquester-body"><div style="text-align:center; padding:30px; color:var(--text-muted); font-size:12px; font-weight:500;">Initializing System...</div></div>
-                    <div id="qualquester-logs"></div>
+                    <div id="qualquester-body">
+                        <div style="text-align:center; padding:28px; color:rgba(255,255,255,0.55); font-size:12.5px; font-weight:600;">Lade Quests &amp; Discord-Module...</div>
+                    </div>
+                    <div id="qualquester-logs-wrap">
+                        <div class="qq-logs-head" id="qualquester-logs-toggle">
+                            <span>Aktivitäts-Log <span id="qualquester-log-count" style="opacity:0.65;">(0)</span></span>
+                            <span class="qq-logs-right">
+                                <button type="button" class="qq-log-clear" id="qualquester-log-clear">Leeren</button>
+                                <span id="qualquester-logs-chevron">${this.logsCollapsed ? "▲" : "▼"}</span>
+                            </span>
+                        </div>
+                        <div id="qualquester-logs" class="${this.logsCollapsed ? "collapsed" : ""}"></div>
+                    </div>
                 `;
                 document.body.appendChild(this.root);
 
@@ -514,7 +868,7 @@ export function launchQualquester() {
                 head.addEventListener("dblclick", e => {
                     if (e.target.closest(".ctrl-btn")) return;
                     collapsed = !collapsed;
-                    this.root.style.height = collapsed ? "50px" : "";
+                    this.root.style.height = collapsed ? "56px" : "";
                 });
 
                 head.addEventListener("mousedown", e => {
@@ -532,14 +886,18 @@ export function launchQualquester() {
                     e.preventDefault();
 
                     const onMouseMove = ev => {
-                        this.root.style.left = `${Math.max(0, Math.min(initialLeft + (ev.clientX - startX), window.innerWidth - this.root.offsetWidth))}px`;
-                        this.root.style.top = `${Math.max(0, Math.min(initialTop + (ev.clientY - startY), window.innerHeight - 50))}px`;
+                        const left = Math.max(8, Math.min(initialLeft + (ev.clientX - startX), window.innerWidth - this.root.offsetWidth - 8));
+                        const top = Math.max(8, Math.min(initialTop + (ev.clientY - startY), window.innerHeight - 58));
+                        this.root.style.left = `${left}px`;
+                        this.root.style.top = `${top}px`;
                     };
 
                     const onMouseUp = () => {
                         head.classList.remove("dragging");
                         document.removeEventListener("mousemove", onMouseMove);
                         document.removeEventListener("mouseup", onMouseUp);
+                        const finalRect = this.root.getBoundingClientRect();
+                        savePrefs({ pos: { left: Math.round(finalRect.left), top: Math.round(finalRect.top) } });
                     };
 
                     document.addEventListener("mousemove", onMouseMove);
@@ -547,6 +905,34 @@ export function launchQualquester() {
                 });
 
                 const getEl = id => document.getElementById(id) || document.getElementById(id.replace("qualquester-", "orion-"));
+
+                getEl("qualquester-logs-toggle")?.addEventListener("click", e => {
+                    if (e.target.closest("#qualquester-log-clear")) return;
+                    this.logsCollapsed = !this.logsCollapsed;
+                    savePrefs({ showLogs: !this.logsCollapsed });
+                    const box = getEl("qualquester-logs");
+                    const chev = getEl("qualquester-logs-chevron");
+                    if (box) box.classList.toggle("collapsed", this.logsCollapsed);
+                    if (chev) chev.textContent = this.logsCollapsed ? "▲" : "▼";
+                });
+
+                getEl("qualquester-log-clear")?.addEventListener("click", e => {
+                    e.stopPropagation();
+                    const box = getEl("qualquester-logs");
+                    if (box) box.innerHTML = "";
+                    this.logCount = 0;
+                    const cnt = getEl("qualquester-log-count");
+                    if (cnt) cnt.textContent = "(0)";
+                });
+
+                getEl("qualquester-refresh")?.addEventListener("click", async () => {
+                    if (typeof this._onRefreshQuests === "function") {
+                        const btn = getEl("qualquester-refresh");
+                        btn?.classList.add("spinning");
+                        try { await this._onRefreshQuests(); }
+                        finally { btn?.classList.remove("spinning"); }
+                    }
+                });
 
                 getEl("qualquester-body")?.addEventListener("click", async e => {
                     if (e.target.classList.contains("goto-btn")) {
@@ -562,7 +948,7 @@ export function launchQualquester() {
                         const taskData = this.tasks.get(questId);
                         if (!taskData) return;
 
-                        btn.innerText = "WAITING...";
+                        btn.innerText = "WARTE...";
                         btn.disabled = true;
                         btn.style.opacity = "0.5";
 
@@ -572,17 +958,17 @@ export function launchQualquester() {
                             const claimRes = await Tasks.claimReward(questId);
 
                             if (claimRes?.body?.claimed_at) {
-                                btn.innerText = "CLAIMED!";
-                                this.log(`[Claim] Reward for "${taskData.name}" claimed successfully!`, "success");
+                                btn.innerText = "ABGEHOLT!";
+                                this.log(`[Claim] Belohnung für "${taskData.name}" erfolgreich abgeholt!`, "success");
 
                                 this.updateTask(questId, { ...taskData, status: "CLAIMED", claimable: false, claimState: null });
                                 setTimeout(() => this.removeTask(questId), 2000);
                             } else {
-                                this.log(`[Claim] Reward for "${taskData.name}" wasn't confirmed. Claim it from Discord's Quests page.`, "warn");
+                                this.log(`[Claim] Belohnung für "${taskData.name}" nicht bestätigt – bitte direkt in Discord abholen.`, "warn");
                                 this.updateTask(questId, { ...taskData, claimState: "FAILED" });
                             }
                         } catch (err) {
-                            this.log(`[Claim] Action required for "${taskData.name}". Check Discord UI for captcha.`, "warn");
+                            this.log(`[Claim] Aktion erforderlich für "${taskData.name}" (ggf. Captcha in Discord).`, "warn");
                             this.updateTask(questId, { ...taskData, claimState: "FAILED" });
                         }
                     }
@@ -597,14 +983,20 @@ export function launchQualquester() {
                 document.addEventListener("keydown", this._hotkey);
 
                 getEl("qualquester-opts")?.addEventListener("click", () => {
+                    const optsTab = document.querySelector('#qualquester-picker-form [data-tab="options"]');
+                    const questsTab = document.querySelector('#qualquester-picker-form [data-tab="quests"]');
                     const panel = getEl("qualquester-options-panel");
-                    if (!panel) return;
-                    const open = panel.style.display === "none";
-                    panel.style.display = open ? "" : "none";
-                    const list = getEl("qualquester-quest-list");
-                    if (list) list.style.display = open ? "none" : "";
-                    const actions = document.querySelector("#qualquester-picker-form .picker-actions, #orion-picker-form .picker-actions");
-                    if (actions) actions.style.display = open ? "none" : "";
+                    if (panel && optsTab && questsTab) {
+                        const open = panel.style.display === "none";
+                        (open ? optsTab : questsTab).click();
+                        return;
+                    }
+                    // If running live, allow toggling compact options sheet
+                    if (panel) {
+                        const open = panel.style.display === "none";
+                        panel.style.display = open ? "" : "none";
+                        getEl("qualquester-opts")?.classList.toggle("active", open);
+                    }
                 });
 
                 this.startTicker();
@@ -618,7 +1010,7 @@ export function launchQualquester() {
             shutdown() {
                 if (!RUNTIME.running) return;
                 RUNTIME.running = false;
-                this.log("[System] Stopping script & cleaning up...", "warn");
+                this.log("[System] Beende QualQuester und räume Hooks auf...", "warn");
 
                 if (this.tickerId) clearInterval(this.tickerId);
                 if (this._hotkey) { document.removeEventListener("keydown", this._hotkey); this._hotkey = null; }
@@ -638,7 +1030,39 @@ export function launchQualquester() {
                 setTimeout(() => {
                     if (styles?.parentElement) styles.remove();
                     if (root?.parentElement) root.remove();
-                }, 1000);
+                }, 400);
+            },
+
+            showEmptyState(hasAnyQuests, onReload) {
+                return new Promise(resolve => {
+                    const body = document.getElementById("qualquester-body");
+                    const refreshBtn = document.getElementById("qualquester-refresh");
+                    if (refreshBtn) refreshBtn.style.display = "inline-flex";
+                    this._onRefreshQuests = () => resolve("reload");
+
+                    if (!body) return resolve("close");
+                    const title = hasAnyQuests ? "Alle verfügbaren Quests erledigt!" : "Keine offenen Quests gefunden";
+                    const sub = hasAnyQuests
+                        ? "Alle kompatiblen Quests auf diesem Account sind aktuell abgeschlossen."
+                        : "Discord hat aktuell keine neuen Quests gemeldet. Du kannst sie jederzeit neu laden.";
+
+                    body.innerHTML = `
+                        <div class="qq-empty-state">
+                            <div class="qq-empty-icon">${ICONS.CHECK}</div>
+                            <div style="font-size:15px; font-weight:800; color:#ffffff;">${title}</div>
+                            <div style="font-size:12px; color:rgba(255,255,255,0.58); line-height:1.45; max-width:300px;">${sub}</div>
+                            <div class="picker-actions" style="width:100%; margin-top:6px;">
+                                <button type="button" class="quest-pick-btn deselect" id="qq-empty-reload">${ICONS.REFRESH} Neu laden</button>
+                                <button type="button" class="quest-pick-btn start" id="qq-empty-close">Schließen</button>
+                            </div>
+                        </div>`;
+
+                    document.getElementById("qq-empty-reload")?.addEventListener("click", async () => {
+                        if (typeof onReload === "function") await onReload();
+                        resolve("reload");
+                    });
+                    document.getElementById("qq-empty-close")?.addEventListener("click", () => resolve("close"));
+                });
             },
 
             _getPct(t) {
@@ -683,42 +1107,67 @@ export function launchQualquester() {
                     const card = document.getElementById(`qualquester-task-${esc(id)}`) || document.getElementById(`orion-task-${esc(id)}`);
                     if (card) {
                         const pct = this._getPct(newData);
-
                         const iconContainer = card.querySelector(".task-icon");
                         if (iconContainer) iconContainer.style.setProperty("--p", `${pct}%`);
 
                         const overlay = card.querySelector(".task-icon-overlay");
                         if (overlay) overlay.textContent = `${Math.floor(pct)}%`;
 
+                        const pctLbl = card.querySelector(".task-pct-label");
+                        if (pctLbl) pctLbl.textContent = `${Math.floor(pct)}%`;
+
+                        const barFill = card.querySelector(".task-bar-fill");
+                        if (barFill) barFill.style.width = `${pct}%`;
+
                         const progressText = card.querySelector(".progress-text");
                         if (progressText) {
-                            const unit = newData.type === "ACHIEVEMENT" ? "" : "s";
-                            progressText.textContent = `${Math.min(Math.floor(newData.cur), newData.max)} / ${newData.max}${unit}`;
+                            if (newData.type === "ACHIEVEMENT") {
+                                progressText.textContent = `${Math.min(Math.floor(newData.cur), newData.max)} / ${newData.max}`;
+                            } else {
+                                const rem = Math.max(0, newData.max - Math.floor(newData.cur));
+                                progressText.textContent = `${fmtDuration(newData.cur)} / ${fmtDuration(newData.max)}${rem > 0 ? ` · noch ${fmtDuration(rem)}` : ""}`;
+                            }
                         }
+
+                        this._updateOverallBar();
                         return;
                     }
                 }
                 this.render();
             },
 
+            _updateOverallBar() {
+                const fill = document.getElementById("qq-overall-fill");
+                const lbl = document.getElementById("qq-overall-label");
+                if (!fill || !lbl || !this.tasks.size) return;
+                const list = [...this.tasks.values()];
+                const doneCount = list.filter(t => t.done).length;
+                const avgPct = list.reduce((sum, t) => sum + this._getPct(t), 0) / list.length;
+                fill.style.width = `${avgPct.toFixed(1)}%`;
+                lbl.textContent = `${doneCount} / ${list.length} abgeschlossen · ${Math.round(avgPct)}%`;
+            },
+
             removeTask(id) {
                 if (this.tasks.has(id)) {
                     this.tasks.get(id).removing = true;
                     this.render();
-                    setTimeout(() => { this.tasks.delete(id); this.render(); }, 500);
+                    setTimeout(() => { this.tasks.delete(id); this.render(); }, 420);
                 }
             },
 
             log(msg, type = "info") {
-                const colors = { info: "#5865F2", success: "#3BA55C", warn: "#faa61a", err: "#f04747", debug: "#999" };
+                const colors = { info: "#7c8cff", success: "#3BA55C", warn: "#faa61a", err: "#f04747", debug: "#999" };
                 console.log(`%c[QUALQUESTER] %c${msg}`, `color: ${CONFIG.THEME}; font-weight: bold;`, `color: ${colors[type] || colors.info}`);
                 try {
                     const box = document.getElementById("qualquester-logs") || document.getElementById("orion-logs");
                     if (box && type !== "debug") {
                         const el = document.createElement("div"); el.className = `log-item c-${type}`;
-                        el.innerHTML = `<span class="log-ts">${new Date().toLocaleTimeString().split(" ")[0]}</span> <span>${esc(msg)}</span>`;
+                        el.innerHTML = `<span class="log-ts">${new Date().toLocaleTimeString().split(" ")[0]}</span><span>${esc(msg)}</span>`;
                         box.appendChild(el); box.scrollTop = box.scrollHeight;
                         while (box.children.length > CONFIG.MAX_LOG_ITEMS) box.firstChild.remove();
+                        this.logCount = box.children.length;
+                        const cnt = document.getElementById("qualquester-log-count");
+                        if (cnt) cnt.textContent = `(${this.logCount})`;
                     }
                 } catch (e) { console.debug("[Logger] DOM error:", e.message); }
             },
@@ -727,7 +1176,10 @@ export function launchQualquester() {
                 if (document.getElementById("qualquester-picker-form") || document.getElementById("orion-picker-form")) return;
                 const body = document.getElementById("qualquester-body") || document.getElementById("orion-body");
                 if (!body) return;
-                if (!this.tasks.size) return body.innerHTML = "<div style=\"text-align:center; padding:30px; color:var(--text-muted); font-size:13px;\">Waiting for tasks...</div>";
+                const refreshBtn = document.getElementById("qualquester-refresh");
+                if (refreshBtn) refreshBtn.style.display = "none";
+
+                if (!this.tasks.size) return body.innerHTML = "<div style=\"text-align:center; padding:28px; color:rgba(255,255,255,0.5); font-size:13px;\">Warte auf Quests...</div>";
 
                 const sorted = [...this.tasks.entries()].sort((a, b) => {
                     const ta = a[1], tb = b[1];
@@ -742,8 +1194,23 @@ export function launchQualquester() {
                     return 0;
                 });
 
-                body.innerHTML = sorted.map(([id, t]) => {
-                    const pct = t.pending || t.failed ? 0 : Math.min(100, (t.cur / t.max) * 100).toFixed(1);
+                const list = sorted.map(x => x[1]);
+                const doneCount = list.filter(t => t.done).length;
+                const avgPct = list.reduce((sum, t) => sum + this._getPct(t), 0) / list.length;
+
+                const overallHtml = `
+                    <div class="qq-overall-card">
+                        <div class="qq-overall-top">
+                            <span>Gesamtfortschritt</span>
+                            <span id="qq-overall-label">${doneCount} / ${list.length} abgeschlossen · ${Math.round(avgPct)}%</span>
+                        </div>
+                        <div class="qq-overall-bar-bg">
+                            <div class="qq-overall-bar-fill" id="qq-overall-fill" style="width:${avgPct.toFixed(1)}%"></div>
+                        </div>
+                    </div>`;
+
+                const cardsHtml = sorted.map(([id, t]) => {
+                    const pct = this._getPct(t).toFixed(1);
                     const icon =
                         t.done ? ICONS.CHECK :
                         t.failed ? ICONS.STOP :
@@ -754,22 +1221,21 @@ export function launchQualquester() {
                         t.type?.includes("STREAM") ? ICONS.STREAM :
                         ICONS.BOLT;
 
-                    let statusText = t.status === "CLAIMED" ? "CLAIMED" : t.done ? "COMPLETED" : t.status;
-                    let progressLabel = t.pending ? "In Queue" : t.failed ? "Aborted" : "Progress";
-                    const unit = t.type === "ACHIEVEMENT" ? "" : "s";
+                    let statusText = t.status === "CLAIMED" ? "ABGEHOLT" : t.done ? "FERTIG" : t.pending ? "WARTESCHLANGE" : t.failed ? "ABGEBROCHEN" : "LÄUFT";
+                    let progressLabel = t.pending ? "In Warteschlange" : t.failed ? "Fehlgeschlagen" : t.type || "Quest";
 
                     let actionBtn = "";
 
                     if (t.claimable) {
-                        if (t.claimState === "WAITING") actionBtn = "<button class=\"claim-btn\" disabled>WAITING...</button>";
-                        else if (t.claimState === "FAILED") actionBtn = "<button class=\"claim-btn failed\" disabled>ACTION REQUIRED</button>";
-                        else actionBtn = `<button class="claim-btn" data-id="${esc(id)}">CLAIM REWARD</button>`;
+                        if (t.claimState === "WAITING") actionBtn = "<button class=\"claim-btn\" disabled>WARTE...</button>";
+                        else if (t.claimState === "FAILED") actionBtn = "<button class=\"claim-btn failed\" disabled>AKTION NÖTIG</button>";
+                        else actionBtn = `<button class="claim-btn" data-id="${esc(id)}">ABHOLEN</button>`;
                     } else if (t.actionRequired === "ENROLL") {
-                        statusText = "ACTION REQUIRED"; progressLabel = "Accept quest in Discord";
-                        actionBtn = "<button class=\"goto-btn\">GO TO QUESTS</button>";
+                        statusText = "AKTION NÖTIG"; progressLabel = "Quest in Discord annehmen";
+                        actionBtn = "<button class=\"goto-btn\">ZU QUESTS</button>";
                     } else if (t.type === "ACHIEVEMENT" && t.status === "RUNNING") {
-                        statusText = "ACTION REQUIRED"; progressLabel = "Please, complete manually";
-                        actionBtn = "<button class=\"goto-btn\">GO TO QUESTS</button>";
+                        statusText = "AKTION NÖTIG"; progressLabel = "Bitte manuell abschließen";
+                        actionBtn = "<button class=\"goto-btn\">ZU QUESTS</button>";
                     }
 
                     const stateClass = t.done ? "done" : t.failed ? "failed" : t.pending ? "pending" : "running";
@@ -777,50 +1243,77 @@ export function launchQualquester() {
 
                     let taskMetaHtml = "";
                     if (!t.done) {
+                        let rightText = "";
+                        if (!actionBtn) {
+                            if (t.type === "ACHIEVEMENT") {
+                                rightText = `<span class="progress-text">${Math.min(Math.floor(t.cur), t.max)} / ${t.max}</span>`;
+                            } else {
+                                const rem = Math.max(0, t.max - Math.floor(t.cur));
+                                rightText = `<span class="progress-text">${fmtDuration(t.cur)} / ${fmtDuration(t.max)}${rem > 0 ? ` · noch ${fmtDuration(rem)}` : ""}</span>`;
+                            }
+                        }
                         taskMetaHtml = `
                         <div class="task-meta">
                             <span>${progressLabel}</span>
-                            ${actionBtn ? "" : `<span class="progress-text">${Math.min(Math.floor(t.cur), t.max)} / ${t.max}${unit}</span>`}
+                            ${rightText}
                         </div>`;
                     }
 
                     return `
                     <div id="qualquester-task-${esc(id)}" class="task-card ${stateClass} ${removingClass}">
-                        <div class="task-icon" style="--p: ${pct}%">
-                            <div class="task-icon-inner">${icon}</div>
-                            ${stateClass === "running" ? `<div class="task-icon-overlay">${Math.floor(pct)}%</div>` : ""}
+                        <div class="task-card-main">
+                            <div class="task-icon" style="--p: ${pct}%">
+                                <div class="task-icon-inner">${icon}</div>
+                                ${stateClass === "running" ? `<div class="task-icon-overlay">${Math.floor(pct)}%</div>` : ""}
+                            </div>
+                            <div class="task-info">
+                                <div class="task-status-row">
+                                    <span class="task-status">${statusText}</span>
+                                    ${stateClass === "running" ? `<span class="task-pct-label">${Math.floor(pct)}%</span>` : ""}
+                                </div>
+                                <div class="task-name" title="${esc(t.name)}">${esc(t.name)}</div>
+                                ${taskMetaHtml}
+                            </div>
+                            ${actionBtn ? `<div class="task-actions">${actionBtn}</div>` : ""}
                         </div>
-                        <div class="task-info">
-                            <div class="task-status">${statusText}</div>
-                            <div class="task-name" title="${esc(t.name)}">${esc(t.name)}</div>
-                            ${taskMetaHtml}
+                        <div class="task-bar-track">
+                            <div class="task-bar-fill" style="width:${pct}%"></div>
                         </div>
-                        ${actionBtn ? `<div class="task-actions">${actionBtn}</div>` : ""}
                     </div>`;
                 }).join("");
+
+                body.innerHTML = overallHtml + cardsHtml;
             },
 
             showQuestPicker(quests) {
                 return new Promise(resolve => {
                     const body = document.getElementById("qualquester-body") || document.getElementById("orion-body");
-                    const logs = document.getElementById("qualquester-logs") || document.getElementById("orion-logs");
+                    const refreshBtn = document.getElementById("qualquester-refresh");
+                    if (refreshBtn) refreshBtn.style.display = "inline-flex";
 
                     const closePicker = data => {
-                        if (logs) logs.style.display = "block";
+                        if (refreshBtn) refreshBtn.style.display = "none";
+                        document.getElementById("qualquester-opts")?.classList.remove("active");
                         if (body) { body.classList.remove("picker-mode"); body.innerHTML = ""; }
                         resolve(data);
                     };
 
-                    if (!body) return closePicker({ selectedQuests: new Set(), autoEnroll: false, autoClaim: false, playSound: false });
-                    if (logs) logs.style.display = "none";
+                    this._onRefreshQuests = () => closePicker({ refresh: true });
+
+                    if (!body) return closePicker({ selectedQuests: new Set(), autoEnroll: false, autoClaim: false, hideActivity: false, playSound: false, randomDelay: false });
 
                     const items = [];
                     const rewardTypes = new Map();
                     const questTypes = new Set();
                     const boosted = canUseMoreQuestOrbs();
 
-                    const REWARD_META = { 1: { label: "IN-GAME", color: "#e67e22" }, 3: { label: "AVATAR DECORATION", color: "#a358f2" }, 4: { label: "ORBS", color: "#5865F2" } };
-                    const REWARD_FALLBACK = { label: "OTHER", color: "#949ba4" };
+                    const REWARD_META = {
+                        1: { label: "In-Game", color: "#f59e0b" },
+                        3: { label: "Avatar-Deko", color: "#c084fc" },
+                        4: { label: "Orbs", color: "#818cf8" }
+                    };
+                    const REWARD_FALLBACK = { label: "Sonstiges", color: "#949ba4" };
+                    const TYPE_LABELS = { VIDEO: "Video", GAME: "Spiel", STREAM: "Stream", ACTIVITY: "Aktivität", ACHIEVEMENT: "Erfolg" };
 
                     quests.forEach(q => {
                         const cfg = selectTaskConfig(q.config);
@@ -833,7 +1326,7 @@ export function launchQualquester() {
                         const rw = q.config?.rewardsConfig?.rewards?.[0];
                         const orbs = orbReward(q.config);
                         const rewardType = orbs ? 4 : (rw?.type ?? 0);
-                        const rewardText = rw?.messages?.name ?? "Unknown Reward";
+                        const rewardText = rw?.messages?.name ?? "Belohnung";
 
                         const meta = REWARD_META[rewardType] ?? REWARD_FALLBACK;
 
@@ -847,8 +1340,12 @@ export function launchQualquester() {
 
                         items.push({
                             id: q.id,
-                            name: q.config?.messages?.questName ?? "Unknown Quest",
+                            name: q.config?.messages?.questName ?? "Unbekannte Quest",
+                            appName: q.config?.application?.name ?? "",
                             type: displayType,
+                            typeLabel: TYPE_LABELS[displayType] ?? displayType,
+                            targetLabel: fmtTargetShort(typeData.target, displayType),
+                            enrolled: Boolean(q.userStatus?.enrolledAt),
                             rewardType,
                             rewardText,
                             orbs: orbPayout(orbs, boosted),
@@ -857,118 +1354,177 @@ export function launchQualquester() {
                         });
                     });
 
-                    if (!items.length) return closePicker({ selectedQuests: new Set(), autoEnroll: false, autoClaim: false, playSound: false });
+                    if (!items.length) return closePicker({ selectedQuests: new Set(), autoEnroll: RUNTIME.autoEnroll, autoClaim: RUNTIME.autoClaim, hideActivity: RUNTIME.hideActivity, playSound: RUNTIME.playSound, randomDelay: RUNTIME.randomDelay });
+
+                    const iconForType = t =>
+                        t === "VIDEO" ? ICONS.VIDEO :
+                        t === "ACHIEVEMENT" ? ICONS.ACTIVITY :
+                        t === "STREAM" ? ICONS.STREAM :
+                        t === "ACTIVITY" ? ICONS.ACTIVITY :
+                        ICONS.GAME;
 
                     const buildCard = q => `
-                        <label class="quest-pick" data-rt="${q.rewardType}" data-qt="${q.type}" data-orbs="${q.orbs}" style="border-left-color: ${q.color};">
+                        <label class="quest-pick checked" data-rt="${q.rewardType}" data-qt="${q.type}" data-orbs="${q.orbs}" data-search="${esc((q.name + " " + q.appName + " " + q.rewardText + " " + q.typeLabel).toLowerCase())}">
                             <input type="checkbox" name="quests" value="${q.id}" class="native-cb" checked>
+                            <div class="qq-pick-icon" style="color:${q.color}; background:color-mix(in srgb, ${q.color} 15%, transparent);">${iconForType(q.type)}</div>
                             <div class="task-info">
                                 <div class="task-name" title="${esc(q.name)}">${esc(q.name)}</div>
-                                <div class="task-meta" style="justify-content: flex-start; gap: 8px;">
-                                    <span style="text-transform: uppercase; color: var(--text-subtle);">${esc(q.type)}</span>
-                                    <span style="color: ${q.color};">${esc(q.orbText || q.rewardText)}</span>
+                                <div class="qq-badges-row">
+                                    <span class="qq-chip">${esc(q.typeLabel)} · ${esc(q.targetLabel)}</span>
+                                    <span class="qq-chip" style="color:${q.color}; background:color-mix(in srgb, ${q.color} 14%, transparent);">${esc(q.orbText || q.rewardText)}</span>
+                                    ${q.enrolled ? `<span class="qq-chip enrolled">Aktiv</span>` : ""}
                                 </div>
                             </div>
                         </label>`;
 
-                    const buildToggle = (name, label, isChecked) => `
+                    const buildToggle = (name, label, sub, isChecked) => `
                         <div class="qualquester-option">
-                            <span class="qualquester-option-label">${label}</span>
+                            <span class="qualquester-option-label">
+                                <span>${label}</span>
+                                <span class="qq-opt-sub">${sub}</span>
+                            </span>
                             <input type="checkbox" name="${name}" class="native-toggle" ${isChecked ? "checked" : ""}>
                         </div>`;
 
                     body.innerHTML = `
                         <form id="qualquester-picker-form">
+                            <div class="qq-stats-row">
+                                <div class="qq-stat-card">
+                                    <span class="qq-stat-label">${ICONS.ORB} Account-Orbs</span>
+                                    <span class="qq-stat-val accent" id="qq-balance-val">Lädt...</span>
+                                </div>
+                                <div class="qq-stat-card">
+                                    <span class="qq-stat-label">${ICONS.BOLT} Ausgewählt</span>
+                                    <span class="qq-stat-val" id="qq-selected-val">${items.length} Quests</span>
+                                </div>
+                            </div>
+
+                            <div class="qq-tabs">
+                                <button type="button" class="qq-tab-btn active" data-tab="quests">Quests (${items.length})</button>
+                                <button type="button" class="qq-tab-btn" data-tab="options">Optionen</button>
+                            </div>
+
+                            <div id="qualquester-quests-pane" style="display:flex; flex-direction:column; gap:8px; min-height:0; flex:1;">
+                                <div class="qq-search-wrap">
+                                    <span class="qq-search-icon">${ICONS.SEARCH}</span>
+                                    <input type="text" id="qq-search-input" class="qq-search-input" placeholder="Quests oder Spielnamen suchen...">
+                                </div>
+
+                                ${(rewardTypes.size > 1 || questTypes.size > 1) ? `
+                                    <div class="reward-filters">
+                                        ${[...rewardTypes.values()].map(rt => `<button type="button" class="reward-filter" data-rt="${rt.type}" style="color: ${rt.color}; border-color: color-mix(in srgb, ${rt.color} 45%, transparent);">${rt.label} (${rt.count})</button>`).join("")}
+                                        ${[...questTypes].map(t => `<button type="button" class="type-filter" data-qt="${t}">${TYPE_LABELS[t] ?? t}</button>`).join("")}
+                                    </div>
+                                ` : ""}
+
+                                <div id="qualquester-quest-list" class="picker-quest-list">${items.map(buildCard).join("")}
+                                    <div id="qualquester-no-quests" style="display: none; margin: auto; padding: 24px 0; text-align: center; color: rgba(255,255,255,0.45); font-size: 12px; font-weight: 600;">
+                                        Keine passenden Quests gefunden
+                                    </div>
+                                </div>
+
+                                <div class="picker-actions">
+                                    <button type="button" class="quest-pick-btn deselect" id="select-all-btn">Alle abwählen</button>
+                                    <button type="submit" class="quest-pick-btn start" id="start-btn">${ICONS.BOLT} <span id="start-btn-text">Starten (${items.length})</span></button>
+                                </div>
+                            </div>
+
                             <div id="qualquester-options-panel" style="display:none;">
-                                ${rewardTypes.size > 1 ? `
-                                    <div class="picker-section-title">Filter By Reward</div>
-                                    <div class="reward-filters">
-                                        ${[...rewardTypes.values()].map(rt => `<button type="button" class="reward-filter" data-rt="${rt.type}" style="color: ${rt.color}; border-color: ${rt.color};">${rt.label} (${rt.count})</button>`).join("")}
-                                    </div>
-                                ` : ""}
-                                ${questTypes.size > 1 ? `
-                                    <div class="picker-section-title">Filter By Type</div>
-                                    <div class="reward-filters">
-                                        ${[...questTypes].map(t => `<button type="button" class="type-filter" data-qt="${t}">${t}</button>`).join("")}
-                                    </div>
-                                ` : ""}
-                                <div class="picker-section-title">Options</div>
+                                <div class="picker-section-title">Automatisierung</div>
                                 <div class="picker-options">
-                                    ${buildToggle("autoEnroll", "Auto-enroll in quests", RUNTIME.autoEnroll)}
-                                    ${buildToggle("autoClaim", "Auto-claim rewards", RUNTIME.autoClaim)}
-                                    ${buildToggle("playSound", "Sound on completion", RUNTIME.playSound)}
-                                    ${buildToggle("randomDelay", "Random 1-30min delay between cycles", RUNTIME.randomDelay)}
+                                    ${buildToggle("autoEnroll", "Quests automatisch annehmen", "Tritt ausgewählten Quests vor dem Start bei", RUNTIME.autoEnroll)}
+                                    ${buildToggle("autoClaim", "Belohnungen automatisch abholen", "Versucht fertige Quests direkt zu claimen", RUNTIME.autoClaim)}
+                                    ${buildToggle("hideActivity", "Aktivität beim Farmen verbergen", "Schaltet 'Aktuelles Spiel anzeigen' temporär aus", RUNTIME.hideActivity)}
+                                    ${buildToggle("playSound", "Abschluss-Sound abspielen", "Kurzer Signalton wenn eine Quest fertig ist", RUNTIME.playSound)}
+                                    ${buildToggle("randomDelay", "Zufällige Pause (1–30 Min.)", "Fügt zwischen Zyklen zufällige Wartezeiten ein", RUNTIME.randomDelay)}
                                 </div>
-                            </div>
-
-                            <div id="qualquester-quest-list" class="picker-quest-list">${items.map(buildCard).join("")}
-                                <div id="qualquester-no-quests" style="display: none; margin: auto; text-align: center; color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
-                                    No quests available
-                                </div>
-                            </div>
-
-                            <div id="qualquester-orb-total" class="orb-total"></div>
-
-                            <div class="picker-actions">
-                                <button type="button" class="quest-pick-btn deselect" id="select-all-btn">DESELECT ALL</button>
-                                <button type="submit" class="quest-pick-btn start" id="start-btn">${ICONS.BOLT} <span id="start-btn-text">START (${items.length})</span></button>
                             </div>
                         </form>`;
 
-                    const form = document.getElementById("qualquester-picker-form") || document.getElementById("orion-picker-form");
+                    const form = document.getElementById("qualquester-picker-form");
+                    const questsPane = document.getElementById("qualquester-quests-pane");
+                    const optsPanel = document.getElementById("qualquester-options-panel");
                     const selectAllBtn = document.getElementById("select-all-btn");
                     const startBtn = document.getElementById("start-btn");
+                    const searchInput = document.getElementById("qq-search-input");
 
                     const getVisibleCheckboxes = () => Array.from(form.querySelectorAll('.quest-pick input[type="checkbox"]'))
                         .filter(cb => !cb.closest(".quest-pick").classList.contains("hidden"));
 
-                    let balanceText = "";
-
                     const syncUI = () => {
                         const visibleCbs = getVisibleCheckboxes();
-                        const totalChecked = visibleCbs.filter(cb => cb.checked).length;
+                        const checkedCbs = visibleCbs.filter(cb => cb.checked);
+                        const totalChecked = checkedCbs.length;
 
-                        const orbTotal = document.getElementById("qualquester-orb-total") || document.getElementById("orion-orb-total");
-                        if (orbTotal) {
-                            const picked = visibleCbs.filter(cb => cb.checked).map(cb => cb.closest(".quest-pick"));
-                            const orbs = picked.reduce((total, el) => total + (Number(el?.getAttribute("data-orbs")) || 0), 0);
-                            const selectedText = orbs > 0 ? `${orbs} Orbs selected` : "";
-                            const text = [selectedText, balanceText].filter(Boolean).join(" · ");
-                            orbTotal.textContent = text;
-                            orbTotal.style.display = text ? "block" : "none";
+                        form.querySelectorAll(".quest-pick").forEach(label => {
+                            const cb = label.querySelector('input[type="checkbox"]');
+                            label.classList.toggle("checked", Boolean(cb?.checked));
+                        });
+
+                        const selectedVal = document.getElementById("qq-selected-val");
+                        if (selectedVal) {
+                            const orbs = checkedCbs.reduce((total, cb) => total + (Number(cb.closest(".quest-pick")?.getAttribute("data-orbs")) || 0), 0);
+                            const qTxt = `${totalChecked} Quest${totalChecked === 1 ? "" : "s"}`;
+                            selectedVal.textContent = orbs > 0 ? `${qTxt} · +${orbs} Orbs` : qTxt;
                         }
 
                         const startBtnText = document.getElementById("start-btn-text");
-                        if (startBtnText) startBtnText.textContent = `START (${totalChecked})`;
+                        if (startBtnText) startBtnText.textContent = `Starten (${totalChecked})`;
                         startBtn.disabled = totalChecked === 0;
 
                         if (visibleCbs.length === 0) {
                             selectAllBtn.disabled = true;
-                            selectAllBtn.textContent = "SELECT ALL";
+                            selectAllBtn.textContent = "Alle auswählen";
                         } else {
                             selectAllBtn.disabled = false;
-                            selectAllBtn.textContent = visibleCbs.every(cb => cb.checked) ? "DESELECT ALL" : "SELECT ALL";
+                            selectAllBtn.textContent = visibleCbs.every(cb => cb.checked) ? "Alle abwählen" : "Alle auswählen";
                         }
 
-                        const noQuestsMsg = document.getElementById("qualquester-no-quests") || document.getElementById("orion-no-quests");
+                        const noQuestsMsg = document.getElementById("qualquester-no-quests");
                         if (noQuestsMsg) {
                             noQuestsMsg.style.display = visibleCbs.length === 0 ? "block" : "none";
                         }
                     };
 
-                    form.addEventListener("change", e => { if (e.target.name === "quests") syncUI(); });
+                    form.querySelectorAll(".qq-tab-btn").forEach(btn => {
+                        btn.addEventListener("click", () => {
+                            const tab = btn.getAttribute("data-tab");
+                            form.querySelectorAll(".qq-tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+                            const showOpts = tab === "options";
+                            questsPane.style.display = showOpts ? "none" : "flex";
+                            optsPanel.style.display = showOpts ? "block" : "none";
+                            document.getElementById("qualquester-opts")?.classList.toggle("active", showOpts);
+                        });
+                    });
+
+                    form.addEventListener("change", e => {
+                        if (e.target.name === "quests") {
+                            syncUI();
+                        } else if (["autoEnroll", "autoClaim", "hideActivity", "playSound", "randomDelay"].includes(e.target.name)) {
+                            RUNTIME[e.target.name] = e.target.checked;
+                            savePrefs({ [e.target.name]: e.target.checked });
+                        }
+                    });
 
                     const activeRewards = new Set([...rewardTypes.keys()].map(String));
                     const activeTypes = new Set([...questTypes]);
+                    let searchTerm = "";
 
                     const applyFilters = () => {
                         form.querySelectorAll(".quest-pick").forEach(el => {
                             const rt = el.getAttribute("data-rt");
                             const qt = el.getAttribute("data-qt");
-                            el.classList.toggle("hidden", !(activeRewards.has(rt) && activeTypes.has(qt)));
+                            const hay = el.getAttribute("data-search") || "";
+                            const okSearch = !searchTerm || hay.includes(searchTerm);
+                            el.classList.toggle("hidden", !(activeRewards.has(rt) && activeTypes.has(qt) && okSearch));
                         });
                         syncUI();
                     };
+
+                    searchInput?.addEventListener("input", e => {
+                        searchTerm = (e.target.value || "").trim().toLowerCase();
+                        applyFilters();
+                    });
 
                     const FILTER_KINDS = [
                         { cls: "reward-filter", attr: "data-rt", set: activeRewards },
@@ -1010,6 +1566,7 @@ export function launchQualquester() {
                             selectedQuests: new Set(selected.map(cb => cb.value)),
                             autoEnroll: data.has("autoEnroll"),
                             autoClaim: data.has("autoClaim"),
+                            hideActivity: data.has("hideActivity"),
                             playSound: data.has("playSound"),
                             randomDelay: data.has("randomDelay")
                         });
@@ -1020,14 +1577,18 @@ export function launchQualquester() {
 
                     readOrbBalance()
                         .then(balance => {
+                            const el = document.getElementById("qq-balance-val");
                             if (balance === null) {
-                                Logger.log("[System] Discord sent no Orb balance, so the picker shows none.", "warn");
+                                if (el) el.textContent = "—";
                                 return;
                             }
-                            balanceText = `${balance} Orbs on the account`;
-                            syncUI();
+                            if (el) el.textContent = `${balance.toLocaleString("de-DE")} Orbs`;
                         })
-                        .catch(e => Logger.log(`[System] Could not read the Orb balance: ${e?.message ?? e}`, "warn"));
+                        .catch(e => {
+                            const el = document.getElementById("qq-balance-val");
+                            if (el) el.textContent = "Unbekannt";
+                            Logger.log(`[System] Orb-Guthaben konnte nicht gelesen werden: ${e?.message ?? e}`, "warn");
+                        });
                 });
             }
         };
@@ -1153,7 +1714,7 @@ export function launchQualquester() {
 
             syncPresenceSuppression() {
                 const setting = Mods.ShowCurrentGame;
-                const shouldSuppress = CONFIG.HIDE_ACTIVITY && this.games.length > 0;
+                const shouldSuppress = RUNTIME.hideActivity && this.games.length > 0;
 
                 if (!setting) {
                     if (shouldSuppress) Logger.log("[Patcher] status.showCurrentGame not found, cannot hide activity.", "warn");
@@ -1223,7 +1784,7 @@ export function launchQualquester() {
             },
 
             rpc(g) {
-                if (CONFIG.HIDE_ACTIVITY && g) return;
+                if (RUNTIME.hideActivity && g) return;
                 try {
                     Mods.Dispatcher?.dispatch({
                         type: CONST.EVT.RPC,
@@ -1955,7 +2516,7 @@ export function launchQualquester() {
                     if (typeof Notification !== "undefined") {
                         if (Notification.permission === "default") { try { await Notification.requestPermission(); } catch (_) { } }
                         if (Notification.permission === "granted") {
-                            new Notification("QualQuester: Quest Completed", { body: t.name, icon: "https://cdn.discordapp.com/emojis/1120042457007792168.webp", tag: `qualquester-${q.id}` });
+                            new Notification("ZenCord · Quest abgeschlossen", { body: t.name, icon: ZENCORD_LOGO, tag: `qualquester-${q.id}` });
                         }
                     }
                 } catch (e) { Logger.log(`[Notification] ${e.message}`, "debug"); }
@@ -2056,6 +2617,15 @@ export function launchQualquester() {
                         apiCandidate.del = apiCandidate.delete;
                     }
 
+                    let fetchQuestsFn;
+                    try {
+                        const fm = W.findByCode("QUESTS_FETCH_CURRENT_QUESTS_BEGIN");
+                        if (typeof fm === "function") fetchQuestsFn = fm;
+                        else if (fm && typeof fm === "object") {
+                            fetchQuestsFn = Object.values(fm).find(v => typeof v === "function" && v.toString().includes("QUESTS_FETCH_CURRENT_QUESTS_BEGIN"));
+                        }
+                    } catch (_) { }
+
                     Mods = {
                         QuestStore: W.Common?.QuestStore || W.findStore("QuestStore") || W.findStore("QuestsStore"),
                         RunStore: W.Common?.RunningGameStore || W.findStore("RunningGameStore"),
@@ -2068,6 +2638,7 @@ export function launchQualquester() {
                         Dispatcher: W.Common?.FluxDispatcher || W.findByProps("dispatch", "subscribe", "flushWaitQueue"),
                         API: apiCandidate,
                         Router: routerModule,
+                        FetchQuests: fetchQuestsFn,
                         ShowCurrentGame: findShowCurrentGameSetting(W.cache || W.wreq?.c)
                     };
 
@@ -2197,48 +2768,80 @@ export function launchQualquester() {
 
         async function main() {
             Logger.init();
-            if (!loadModules()) return Logger.log("[System] Failed to load Discord modules. Aborting.", "err");
+            if (!loadModules()) return Logger.log("[System] Discord-Module konnten nicht geladen werden.", "err");
 
             const getQuests = () => {
                 const q = Mods.QuestStore?.quests;
                 return q instanceof Map ? [...q.values()] : Object.values(q ?? {});
             };
 
+            const refreshFromDiscord = async () => {
+                try {
+                    if (typeof Mods.FetchQuests === "function") {
+                        Logger.log("[System] Frage aktuelle Quests von Discord ab...", "info");
+                        await Mods.FetchQuests();
+                        await sleep(600);
+                    }
+                } catch (e) {
+                    Logger.log(`[System] Quest-Abruf fehlgeschlagen: ${e?.message ?? e}`, "debug");
+                }
+            };
+
             if (!getQuests().length) {
-                Logger.log("[System] Waiting for Discord to send its quest list...", "info");
-                for (let waited = 0; waited < 15000 && !getQuests().length && RUNTIME.running; waited += 250) {
-                    await new Promise(r => setTimeout(r, 250));
+                await refreshFromDiscord();
+                if (!getQuests().length) {
+                    Logger.log("[System] Warte auf Discords Quest-Liste...", "info");
+                    for (let waited = 0; waited < 10000 && !getQuests().length && RUNTIME.running; waited += 250) {
+                        await new Promise(r => setTimeout(r, 250));
+                    }
                 }
             }
             if (!RUNTIME.running) return;
 
-            const allQuests = getQuests();
-            let quests = allQuests.filter(q =>
-                !q.userStatus?.completedAt
-                && notExpired(q)
-                && q.id !== CONST.ID
-                && !Tasks.skipped.has(q.id)
-            );
+            let pickerResult = null;
+            while (RUNTIME.running) {
+                const allQuests = getQuests();
+                const quests = allQuests.filter(q =>
+                    !q.userStatus?.completedAt
+                    && notExpired(q)
+                    && q.id !== CONST.ID
+                    && !Tasks.skipped.has(q.id)
+                );
 
-            if (!quests.length) {
-                if (!allQuests.length) {
-                    Logger.log("[System] Discord has not given this client a quest list. Reload Discord (Ctrl+R).", "err");
-                } else {
-                    Logger.log("[System] All available quests are completed!", "success");
+                if (!quests.length) {
+                    const action = await Logger.showEmptyState(allQuests.length > 0, refreshFromDiscord);
+                    if (!RUNTIME.running || action !== "reload") return Logger.shutdown();
+                    await refreshFromDiscord();
+                    continue;
                 }
-                return Logger.shutdown();
+
+                pickerResult = await Logger.showQuestPicker(quests);
+                if (!RUNTIME.running) return;
+
+                if (pickerResult?.refresh) {
+                    await refreshFromDiscord();
+                    continue;
+                }
+                break;
             }
 
-            const pickerResult = await Logger.showQuestPicker(quests);
-            if (!RUNTIME.running) return;
+            if (!RUNTIME.running || !pickerResult) return;
 
             RUNTIME.autoEnroll = pickerResult.autoEnroll;
             RUNTIME.autoClaim = pickerResult.autoClaim;
+            RUNTIME.hideActivity = pickerResult.hideActivity ?? RUNTIME.hideActivity;
             RUNTIME.playSound = pickerResult.playSound;
             RUNTIME.randomDelay = pickerResult.randomDelay;
+            savePrefs({
+                autoEnroll: RUNTIME.autoEnroll,
+                autoClaim: RUNTIME.autoClaim,
+                hideActivity: RUNTIME.hideActivity,
+                playSound: RUNTIME.playSound,
+                randomDelay: RUNTIME.randomDelay
+            });
 
             if (pickerResult.selectedQuests.size === 0) {
-                Logger.log("[System] No quests selected. Shutting down.", "info");
+                Logger.log("[System] Keine Quests ausgewählt. Beende.", "info");
                 return Logger.shutdown();
             }
 

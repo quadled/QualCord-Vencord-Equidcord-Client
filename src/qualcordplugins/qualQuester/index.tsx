@@ -53,7 +53,7 @@ function QuestHeaderButton() {
 
 export default definePlugin({
     name: "QualQuester",
-    description: "Fügt ein Quest-Icon in der Discord-Titelleiste hinzu, um Quests automatisch mit QualQuester zu erledigen.",
+    description: "Fügt ein Quest-Icon in der Discord-Titelleiste hinzu, um Quests automatisch im modernen ZenCord QualQuester zu erledigen.",
     authors: [Devs.Qualcord],
     dependencies: ["HeaderBarAPI", "CommandsAPI"],
     enabledByDefault: true,
