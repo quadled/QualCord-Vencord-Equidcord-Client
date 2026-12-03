@@ -162,7 +162,7 @@ function QualcordSettings() {
 
     return (
         <SettingsTab>
-            {/* Individuelles HTML-Dashboard für Qualcord */}
+            {/* Individuelles HTML-Dashboard für ZenCord */}
             <div className="qualcord-dashboard">
                 <div className="qualcord-header">
                     <div className="qualcord-title-group">
@@ -179,18 +179,18 @@ function QualcordSettings() {
                         />
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                             <span style={{ fontSize: "24px", fontWeight: "900", color: "#ffffff", letterSpacing: "-0.5px" }}>
-                                ZenCord
+                                ZenCord 2
                             </span>
                             <span className="qualcord-badge">v{QUALCORD_VERSION}</span>
                         </div>
                     </div>
-                    <span style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.8)", background: "rgba(255, 255, 255, 0.12)", padding: "4px 10px", borderRadius: "20px", fontWeight: 600 }}>
+                    <span style={{ fontSize: "12px", color: "#e4e4e7", background: "rgba(255, 255, 255, 0.08)", border: "1px solid rgba(255, 255, 255, 0.14)", padding: "4px 10px", borderRadius: "20px", fontWeight: 600 }}>
                         ● System Aktiv
                     </span>
                 </div>
 
-                <p style={{ margin: "0 0 16px 0", color: "#dbdee1", fontSize: "14px", lineHeight: "1.5" }}>
-                    Dein maßgeschneiderter Discord-Client mit voller Plugin-Unterstützung und individuellem HTML/CSS-Design.
+                <p style={{ margin: "0 0 16px 0", color: "#d4d4d8", fontSize: "14px", lineHeight: "1.5" }}>
+                    Dein maßgeschneiderter ZenCord-Client im Grau-Weiß-Design mit voller Plugin-Unterstützung.
                 </p>
 
                 {/* Live Stats gerendert in HTML */}
@@ -204,7 +204,7 @@ function QualcordSettings() {
                         <span className="qualcord-stat-label">📁 Eigene Plugins</span>
                     </div>
                     <div className="qualcord-stat-card">
-                        <span className="qualcord-stat-value" style={{ color: "#57F287" }}>Online</span>
+                        <span className="qualcord-stat-value" style={{ color: "#ffffff" }}>Online</span>
                         <span className="qualcord-stat-label">⚡ Client-Status</span>
                     </div>
                 </div>
@@ -213,8 +213,8 @@ function QualcordSettings() {
             {/* Live Plugin Studio Highlight Banner */}
             <div
                 style={{
-                    background: "linear-gradient(135deg, rgba(88, 101, 242, 0.25), rgba(138, 43, 226, 0.35))",
-                    border: "1px solid rgba(138, 43, 226, 0.5)",
+                    background: "linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(161, 161, 170, 0.04))",
+                    border: "1px solid rgba(255, 255, 255, 0.14)",
                     borderRadius: "10px",
                     padding: "16px 20px",
                     marginTop: "16px",
@@ -227,25 +227,25 @@ function QualcordSettings() {
                 <div>
                     <div style={{ fontWeight: 800, fontSize: "16px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px" }}>
                         <span>⚡ ZenCord Live Plugin Studio</span>
-                        <span style={{ fontSize: "10px", background: "#5865F2", color: "#fff", padding: "2px 8px", borderRadius: "10px" }}>NEU</span>
+                        <span style={{ fontSize: "10px", background: "#ffffff", color: "#09090b", fontWeight: 800, padding: "2px 8px", borderRadius: "10px" }}>NEU</span>
                     </div>
-                    <div style={{ fontSize: "13px", color: "#dbdee1", marginTop: "4px" }}>
+                    <div style={{ fontSize: "13px", color: "#d4d4d8", marginTop: "4px" }}>
                         Programmiere und teste eigene Plugins live in Discord – ohne Neustart mit Sofortausführung!
                     </div>
                 </div>
                 <button
                     onClick={openLivePluginStudio}
                     style={{
-                        background: "linear-gradient(135deg, #5865F2, #8A2BE2)",
-                        color: "#ffffff",
+                        background: "#ffffff",
+                        color: "#09090b",
                         border: "none",
                         borderRadius: "6px",
                         padding: "10px 18px",
-                        fontWeight: 700,
+                        fontWeight: 800,
                         fontSize: "13px",
                         cursor: "pointer",
                         whiteSpace: "nowrap",
-                        boxShadow: "0 4px 12px rgba(88, 101, 242, 0.4)"
+                        boxShadow: "0 4px 12px rgba(255, 255, 255, 0.16)"
                     }}
                 >
                     Studio öffnen

@@ -124,7 +124,7 @@ function mountBootScreen(isPreview = false) {
     const fadeOutDuration = settings.store.fadeOutSpeed ?? 500;
 
     const overlay = document.createElement("div");
-    overlay.id = "qualcord-apple-boot-overlay";
+    overlay.id = "zencord-apple-boot-overlay";
     overlay.style.cssText = `
         position: fixed !important;
         top: 0 !important;

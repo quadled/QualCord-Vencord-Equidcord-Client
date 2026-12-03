@@ -82,31 +82,31 @@ const notify = (window: BaseWindow | undefined, title: string, message: string) 
 function createVencordMenuItems(): MenuItemConstructorOptions[] {
     return [
         {
-            label: "Qualcord",
+            label: "ZenCord",
             submenu: [
                 {
-                    label: "Über Qualcord",
+                    label: "Über ZenCord",
                     click: () => openAboutWindow()
                 },
                 {
-                    label: "Qualcord aktualisieren",
+                    label: "ZenCord aktualisieren",
                     async click(_item, window) {
                         try {
                             const updateAvailable = await updater.fetchUpdate();
                             if (!updateAvailable) {
-                                return notify(window, "Kein Update verfügbar", "Du nutzt bereits die neueste Version von Qualcord.");
+                                return notify(window, "Kein Update verfügbar", "Du nutzt bereits die neueste Version von ZenCord.");
                             }
 
                             const result = await updater.applyUpdate();
                             if (!result) {
-                                return notify(window, "Update fehlgeschlagen", "Fehler beim Anwenden des Updates für Qualcord.");
+                                return notify(window, "Update fehlgeschlagen", "Fehler beim Anwenden des Updates für ZenCord.");
                             }
 
-                            await notify(window, "Update erfolgreich", "Qualcord wird neu gestartet, um das Update anzuwenden.");
+                            await notify(window, "Update erfolgreich", "ZenCord wird neu gestartet, um das Update anzuwenden.");
                             app.relaunch();
                             app.exit();
                         } catch (e) {
-                            notify(window, "Update Fehler", `Ein Fehler ist beim Aktualisieren von Qualcord aufgetreten.\n\n${String(e)}`);
+                            notify(window, "Update Fehler", `Ein Fehler ist beim Aktualisieren von ZenCord aufgetreten.\n\n${String(e)}`);
                         }
                     }
                 },
@@ -128,7 +128,7 @@ export function patchTrayMenu(): void {
     const originalBuildFromTemplate = Menu.buildFromTemplate;
 
     Menu.buildFromTemplate = function (template: MenuItemConstructorOptions[]) {
-        const alreadyPatched = template.some(item => item.label === "Qualcord" || item.label === "Equicord");
+        const alreadyPatched = template.some(item => item.label === "ZenCord" || item.label === "Qualcord" || item.label === "Equicord");
         if (isTrayMenu(template) && !alreadyPatched) {
             const insertIndex = findInsertIndex(template);
             const vencordItems = createVencordMenuItems();

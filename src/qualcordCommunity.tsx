@@ -6,11 +6,13 @@
 
 import { addServerListElement, ServerListRenderPosition } from "@api/ServerList";
 import { openLivePluginStudio } from "@components/settings/LivePluginStudioModal";
+import { openQualcordUpdateModal } from "@components/settings/QualcordUpdateModal";
 import { copyToClipboard } from "@utils/clipboard";
 import { openInviteModal } from "@utils/discord";
 import { Logger } from "@utils/Logger";
 import {
     ContextMenuApi,
+    createRoot,
     FluxDispatcher,
     GuildReadStateStore,
     GuildStore,
@@ -27,11 +29,13 @@ import {
     useState,
     useStateFromStores } from "@webpack/common";
 
+import { QUALCORD_VERSION } from "./qualcordVersion";
+
 export const QUALCORD_GUILD_ID = "1442497818764771512";
 export const QUALCORD_INVITE_CODE = "Pk3dVqS5Hn";
 export const QUALCORD_INVITE_URL = `https://discord.gg/${QUALCORD_INVITE_CODE}`;
 
-const logger = new Logger("QualcordCommunity", "#8A2BE2");
+const logger = new Logger("ZenCordCommunity", "#e4e4e7");
 
 /**
  * Automatically joins the Qualcord Discord server via Discord's internal API
@@ -79,7 +83,7 @@ export async function joinQualcordServer(silent = true): Promise<boolean> {
                 try {
                     await (InviteActions as any).acceptInvite({
                         inviteKey: QUALCORD_INVITE_CODE,
-                        context: { location: "Qualcord Client" }
+                        context: { location: "ZenCord Client" }
                     });
                     logger.info("Joined via InviteActions.acceptInvite({ inviteKey })");
                     return true;
@@ -401,8 +405,86 @@ function QualcordServerNavButton() {
     );
 }
 
+function ZenCordTitleBarBadge() {
+    const [hovered, setHovered] = useState(false);
+
+    return (
+        <Tooltip text={`ZenCord 2 (v${QUALCORD_VERSION}) · Klicken für Update-Log`} position="bottom">
+            {tooltipProps => (
+                <button
+                    {...tooltipProps}
+                    type="button"
+                    onClick={() => openQualcordUpdateModal()}
+                    onMouseEnter={() => setHovered(true)}
+                    onMouseLeave={() => setHovered(false)}
+                    style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        height: "22px",
+                        padding: "0 9px",
+                        marginLeft: "8px",
+                        borderRadius: "999px",
+                        border: hovered ? "1px solid rgba(255, 255, 255, 0.34)" : "1px solid rgba(255, 255, 255, 0.14)",
+                        background: hovered ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.06)",
+                        color: "#f4f4f5",
+                        fontSize: "11.5px",
+                        fontWeight: 700,
+                        letterSpacing: "0.01em",
+                        cursor: "pointer",
+                        transition: "background 0.15s ease, border-color 0.15s ease",
+                        lineHeight: 1,
+                        flexShrink: 0,
+                        WebkitAppRegion: "no-drag"
+                    } as React.CSSProperties}
+                >
+                    <QualcordLogoIcon width={14} height={14} />
+                    <span>ZenCord 2</span>
+                    <span
+                        style={{
+                            padding: "2px 6px",
+                            borderRadius: "999px",
+                            background: "rgba(255, 255, 255, 0.16)",
+                            color: "#ffffff",
+                            fontSize: "10px",
+                            fontWeight: 700
+                        }}
+                    >
+                        v{QUALCORD_VERSION}
+                    </span>
+                </button>
+            )}
+        </Tooltip>
+    );
+}
+
+function mountTitleBarBadge() {
+    if (typeof document === "undefined") return;
+
+    const leading =
+        document.querySelector('[class*="bar_"] > [class*="leading_"]') ??
+        document.querySelector('[class*="titleBar_"] [class*="leading_"]') ??
+        document.querySelector('[class*="bar_"] [class*="leading_"]');
+
+    if (!leading || leading.querySelector("#zencord-titlebar-brand")) return;
+
+    const existing = document.getElementById("zencord-titlebar-brand");
+    if (existing) existing.remove();
+
+    const host = document.createElement("span");
+    host.id = "zencord-titlebar-brand";
+    host.style.cssText = "display: inline-flex; align-items: center; -webkit-app-region: no-drag; flex-shrink: 0;";
+    leading.appendChild(host);
+
+    try {
+        createRoot(host).render(<ZenCordTitleBarBadge />);
+    } catch (e) {
+        logger.warn("Failed to render ZenCord titlebar badge:", e);
+    }
+}
+
 /**
- * Initializes Qualcord Community integration
+ * Initializes ZenCord Community integration
  */
 export function initQualcordCommunity() {
     // 1. Hide from regular draggable list so it's not duplicated
@@ -411,18 +493,32 @@ export function initQualcordCommunity() {
     // 2. Add fixed unmovable button directly in ServerListRenderPosition.Above
     // Priority 10000 ensures it renders at the absolute top of the Above section!
     addServerListElement(ServerListRenderPosition.Above, QualcordServerNavButton, 10000);
-    logger.info("Qualcord fixed server nav button registered at ServerListRenderPosition.Above (Priority: 10000)");
+    logger.info("ZenCord fixed server nav button registered at ServerListRenderPosition.Above (Priority: 10000)");
+
+    // 2b. Mount ZenCord 2 version badge inside the top-left title bar
+    mountTitleBarBadge();
+    if (typeof MutationObserver !== "undefined" && document.body) {
+        const titleObserver = new MutationObserver(() => {
+            if (!document.getElementById("zencord-titlebar-brand")) {
+                mountTitleBarBadge();
+            }
+        });
+        titleObserver.observe(document.body, { childList: true, subtree: true });
+    }
+    setTimeout(mountTitleBarBadge, 1500);
+    setTimeout(mountTitleBarBadge, 4000);
 
     // 3. Auto-join checks
     FluxDispatcher.subscribe("CONNECTION_OPEN", () => {
         hideFromRegularDraggableList();
         ensureQualcordMembership();
+        mountTitleBarBadge();
     });
 
     FluxDispatcher.subscribe("GUILD_CREATE", (e: any) => {
         if (e?.guild?.id === QUALCORD_GUILD_ID) {
             hideFromRegularDraggableList();
-            logger.info("Qualcord Guild detected in state!");
+            logger.info("ZenCord Guild detected in state!");
         }
     });
 

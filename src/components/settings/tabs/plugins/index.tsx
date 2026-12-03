@@ -115,8 +115,8 @@ export const ExcludedReasons: Record<PluginTarget, string> = {
     vesktop: "Vesktop/Equibop apps",
     equibop: "Vesktop/Equibop apps",
     web: "Vesktop/Equibop apps & Discord web",
-    dev: "Developer version of Qualcord",
-    browser: "Web Browser version of Qualcord"
+    dev: "Developer version of ZenCord",
+    browser: "Web Browser version of ZenCord"
 };
 
 function ExcludedPluginsList({ search }: { search: string; }) {
@@ -239,6 +239,7 @@ export default function PluginSettings() {
 
         return (
             plugin.name.toLowerCase().includes(search.replace(/\s+/g, "")) ||
+            plugin.displayName?.toLowerCase().includes(search.replace(/\s+/g, "")) ||
             plugin.name.match(/[A-Z]/g)?.join("").toLowerCase().includes(search) || // acronyms like BF for BetterFolders
             plugin.description.toLowerCase().includes(search) ||
             plugin.searchTerms?.some(t => t.toLowerCase().includes(search))
@@ -279,7 +280,7 @@ export default function PluginSettings() {
 
             if (isRequired) {
                 const tooltipText = p.required || isSystemRequiredPlugin(p.name) || !depMap[p.name]
-                    ? "Dieses Plugin ist ein fester System-Bestandteil von Qualcord."
+                    ? "Dieses Plugin ist ein fester System-Bestandteil von ZenCord."
                     : <PluginDependencyList deps={depMap[p.name]?.filter(d => settings.plugins[d].enabled)} />;
 
                 requiredPlugins.push(
@@ -404,10 +405,10 @@ export default function PluginSettings() {
                     size="small"
                     onClick={openLivePluginStudio}
                     style={{
-                        background: "linear-gradient(135deg, #5865F2, #8A2BE2)",
-                        color: "#ffffff",
+                        background: "linear-gradient(135deg, #ffffff, #d4d4d8)",
+                        color: "#111214",
                         fontWeight: "bold",
-                        border: "none",
+                        border: "1px solid rgba(255, 255, 255, 0.35)",
                         borderRadius: "8px",
                         cursor: "pointer",
                         padding: "0 18px",
@@ -415,7 +416,7 @@ export default function PluginSettings() {
                         display: "flex",
                         alignItems: "center",
                         gap: "8px",
-                        boxShadow: "0 2px 10px rgba(88, 101, 242, 0.35)",
+                        boxShadow: "0 2px 10px rgba(255, 255, 255, 0.14)",
                         whiteSpace: "nowrap"
                     }}
                 >
@@ -445,7 +446,7 @@ export default function PluginSettings() {
                             { label: "Show Favorites", value: SearchStatus.FAVORITES },
                             { label: "Show Enabled", value: SearchStatus.ENABLED },
                             { label: "Show Disabled", value: SearchStatus.DISABLED },
-                            { label: "Show Qualcord", value: SearchStatus.EQUICORD },
+                            { label: "Show ZenCord", value: SearchStatus.EQUICORD },
                             { label: "Show Vencord", value: SearchStatus.VENCORD },
                             { label: "Show New", value: SearchStatus.NEW },
                             hasUserPlugins && { label: "Show Eigene Plugins", value: SearchStatus.USER_PLUGINS },

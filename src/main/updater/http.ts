@@ -83,7 +83,7 @@ async function listUpdates(): Promise<UpdateData[]> {
         // Check raw version.json from GitHub
         const vData = await fetchJson<any>(`${RAW_BASE}/version.json?_t=${Date.now()}`, {
             headers: {
-                "User-Agent": "QualcordUpdater/1.0"
+                "User-Agent": "ZenCordUpdater/2.0"
             }
         });
 
@@ -95,13 +95,13 @@ async function listUpdates(): Promise<UpdateData[]> {
                     const commits = await fetchJson<any[]>(API_COMMITS, {
                         headers: {
                             Accept: "application/vnd.github+json",
-                            "User-Agent": "QualcordUpdater/1.0"
+                            "User-Agent": "ZenCordUpdater/2.0"
                         }
                     });
                     if (Array.isArray(commits)) {
                         changelog = commits.map(c => ({
                             hash: (c.sha || "").slice(0, 7),
-                            author: c.commit?.author?.name || c.author?.login || "Qualcord",
+                            author: c.commit?.author?.name || c.author?.login || "ZenCord",
                             message: (c.commit?.message || "").split("\n")[0]
                         }));
                     }
@@ -110,8 +110,8 @@ async function listUpdates(): Promise<UpdateData[]> {
                 if (changelog.length === 0) {
                     changelog = [{
                         hash: "v" + vData.version,
-                        author: "Qualcord",
-                        message: `Qualcord Update auf Version ${vData.version} verfuegbar`
+                        author: "ZenCord",
+                        message: `ZenCord Update auf Version ${vData.version} verfuegbar`
                     }];
                 }
 
@@ -124,7 +124,7 @@ async function listUpdates(): Promise<UpdateData[]> {
             }
         }
     } catch (e) {
-        console.warn("[Qualcord Updater] Failed to check version.json:", e);
+        console.warn("[ZenCord Updater] Failed to check version.json:", e);
     }
 
     cachedUpdates = [];
@@ -139,12 +139,12 @@ async function fetchUpdate(): Promise<boolean> {
         // Download latest Qualcord-dist.zip
         const zipUrl = `${RAW_BASE}/installer/Qualcord-dist.zip?_t=${Date.now()}`;
         pendingZipBuffer = await fetchBuffer(zipUrl, {
-            headers: { "User-Agent": "QualcordUpdater/1.0" }
+            headers: { "User-Agent": "ZenCordUpdater/2.0" }
         });
 
         return pendingZipBuffer !== null && pendingZipBuffer.length > 0;
     } catch (e) {
-        console.error("[Qualcord Updater] Failed to fetch update zip:", e);
+        console.error("[ZenCord Updater] Failed to fetch update zip:", e);
         return false;
     }
 }
@@ -192,13 +192,13 @@ async function applyUpdate(): Promise<boolean> {
             try {
                 writeFileSync(join(targetDir, "version.json"), JSON.stringify(latestRemoteVersionData, null, 2), "utf-8");
             } catch (err) {
-                console.warn("[Qualcord Updater] Failed to sync targetDir version.json:", err);
+                console.warn("[ZenCord Updater] Failed to sync targetDir version.json:", err);
             }
         }
 
         return true;
     } catch (e) {
-        console.error("[Qualcord Updater] Failed to apply update:", e);
+        console.error("[ZenCord Updater] Failed to apply update:", e);
         return false;
     }
 }

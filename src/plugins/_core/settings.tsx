@@ -101,9 +101,9 @@ interface SettingsLayoutBuilder {
 const settings = definePluginSettings({
     settingsLocation: {
         type: OptionType.SELECT,
-        description: "Where to put the Qualcord settings section",
+        description: "Where to put the ZenCord settings section",
         options: [
-            { label: "At the very top (Qualcord Standard)", value: "top", default: true },
+            { label: "At the very top (ZenCord Standard)", value: "top", default: true },
             { label: "Above Billing section", value: "aboveNitro" },
             { label: "Below Billing section", value: "belowNitro" },
             { label: "Above Games & Apps Settings", value: "aboveActivity" },
@@ -113,7 +113,7 @@ const settings = definePluginSettings({
     },
     includeVencordInfoWhenCopying: {
         type: OptionType.BOOLEAN,
-        description: "Also copy Qualcord info (Qualcord, Electron, Chromium) when clicking the version info in the bottom left area of the Settings page",
+        description: "Also copy ZenCord info (ZenCord, Electron, Chromium) when clicking the version info in the bottom left area of the Settings page",
         default: true
     }
 });
@@ -329,7 +329,7 @@ export default definePlugin({
     getInfoRows() {
         const { electronVersion, chromiumVersion, getVersionInfo } = this;
 
-        const rows = [`Qualcord v${QUALCORD_VERSION} (${gitHashShort})${getVersionInfo()}`];
+        const rows = [`ZenCord v${QUALCORD_VERSION} (${gitHashShort})${getVersionInfo()}`];
 
         if (electronVersion) rows.push(`Electron ${electronVersion}`);
         if (chromiumVersion) rows.push(`Chromium ${chromiumVersion}`);

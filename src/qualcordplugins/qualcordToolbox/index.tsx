@@ -73,9 +73,10 @@ function VencordPopoutButton() {
     );
 }
 
-migratePluginSettings("QualcordToolbox", "EquicordToolbox");
+migratePluginSettings("ZenCordToolbox", "QualcordToolbox", "EquicordToolbox");
 export default definePlugin({
-    name: "QualcordToolbox",
+    name: "ZenCordToolbox",
+    displayName: "ZenCord Toolbox",
     description: "Fügt einen Button neben dem Posteingang in der Kopfzeile hinzu, der ZenCord-Schnellaktionen enthält",
     tags: ["Voice", "Accessibility"],
     authors: [Devs.Ven, Devs.AutumnVN],

@@ -69,7 +69,7 @@ export interface Dev {
  */
 export const Devs = /* #__PURE__*/ Object.freeze({
     Qualcord: {
-        name: "Qualcord",
+        name: "ZenCord",
         id: 0n,
         badge: false
     },

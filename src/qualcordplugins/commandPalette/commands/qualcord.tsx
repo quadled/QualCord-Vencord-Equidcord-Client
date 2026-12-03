@@ -12,10 +12,10 @@ const SECTION = "ZenCord";
 
 export const qualcordCommands: PaletteCommand[] = [
     {
-        id: "qualcord.settings",
+        id: "zencord.settings",
         title: "Open ZenCord Settings",
         section: SECTION,
-        keywords: ["zencord", "qualcord", "settings"],
+        keywords: ["zencord", "settings"],
         icon: GearIcon,
         actions: [{
             id: "run",

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { Settings } from "@api/Settings";
+import { migratePluginSettings, Settings } from "@api/Settings";
 import { Devs, EquicordDevs, GUILD_ID, SUPPORT_CHANNEL_ID, SUPPORT_CHANNEL_IDS, VC_SUPPORT_CHANNEL_IDS } from "@utils/constants";
 import { isAnyPluginDev } from "@utils/misc";
 import definePlugin from "@utils/types";
@@ -13,10 +13,12 @@ import { Alerts, NavigationRouter, UserStore } from "@webpack/common";
 import { PluginButtons } from "./pluginButtons";
 import { PluginCards } from "./pluginCards";
 
+migratePluginSettings("ZenCord", "Qualcord");
+
 let clicked = false;
 
 export default definePlugin({
-    name: "Qualcord",
+    name: "ZenCord",
     description: "Stellt Kernfunktionen für ZenCord bereit und verhindert Discord-Crashes.",
     tags: ["Utility"],
     dependencies: ["MessageAccessoriesAPI"],

@@ -28,37 +28,37 @@ export interface LivePlugin {
 }
 
 const STORAGE_KEY = "qualcord_live_plugins";
-const logger = new Logger("LivePluginStudio", "#8A2BE2");
+const logger = new Logger("LivePluginStudio", "#e4e4e7");
 
 /**
  * Predefined starter templates for users coding live in Discord
  */
 export const LIVE_PLUGIN_TEMPLATES: Record<string, { title: string; description: string; code: string; }> = {
     slashCommand: {
-        title: "Slash Command (/qualcord)",
+        title: "Slash Command (/zencord)",
         description: "Registriert einen Discord-Slash-Command mit Chat-Antwort",
-        code: `// Qualcord Live Plugin - Slash Command Template
+        code: `// ZenCord Live Plugin - Slash Command Template
 export default definePlugin({
     name: "MeinSlashCommand",
-    description: "Fuegt den /qualcord Chat-Befehl hinzu",
-    authors: [{ name: "Qualcord User" }],
+    description: "Fuegt den /zencord Chat-Befehl hinzu",
+    authors: [{ name: "ZenCord User" }],
 
     commands: [
         {
-            name: "qualcord",
-            description: "Gibt eine benutzerdefinierte Qualcord-Nachricht aus",
+            name: "zencord",
+            description: "Gibt eine benutzerdefinierte ZenCord-Nachricht aus",
             inputType: 0, // BUILT_IN
             execute(args, ctx) {
-                showToast("Befehl /qualcord ausgefuehrt!", { variant: "success" });
+                showToast("Befehl /zencord ausgefuehrt!", { variant: "success" });
                 return {
-                    content: "⚡ Ausgefuehrt mit **Qualcord Live Plugin Studio**!"
+                    content: "⚡ Ausgefuehrt mit **ZenCord Live Plugin Studio**!"
                 };
             }
         }
     ],
 
     start() {
-        showToast("Plugin 'MeinSlashCommand' ist jetzt aktiv! Tippe /qualcord in den Chat.", { variant: "success" });
+        showToast("Plugin 'MeinSlashCommand' ist jetzt aktiv! Tippe /zencord in den Chat.", { variant: "success" });
     },
 
     stop() {
@@ -70,14 +70,14 @@ export default definePlugin({
     toastNotification: {
         title: "Toast & Status Notification",
         description: "Zeigt Discord-Toast-Meldungen bei Events oder Tastendruck",
-        code: `// Qualcord Live Plugin - Toast & Notification Template
+        code: `// ZenCord Live Plugin - Toast & Notification Template
 export default definePlugin({
     name: "LiveToastNotifier",
     description: "Zeigt stilvolle Benachrichtigungen in Discord an",
-    authors: [{ name: "Qualcord User" }],
+    authors: [{ name: "ZenCord User" }],
 
     start() {
-        showToast("Qualcord Live Notifier aktiviert!", {
+        showToast("ZenCord Live Notifier aktiviert!", {
             variant: "success"
         });
 
@@ -100,14 +100,14 @@ export default definePlugin({
     customCss: {
         title: "Custom CSS / Style Injector",
         description: "Injiziert Live-CSS-Styles direkt in das Discord-Interface",
-        code: `// Qualcord Live Plugin - Custom CSS Template
+        code: `// ZenCord Live Plugin - Custom CSS Template
 export default definePlugin({
     name: "NeonGlowStyles",
     description: "Verleiht ausgewählten Discord-Elementen einen individuellen Look",
-    authors: [{ name: "Qualcord User" }],
+    authors: [{ name: "ZenCord User" }],
 
     start() {
-        const styleId = "qualcord-custom-neon-style";
+        const styleId = "zencord-custom-glow-style";
         let styleEl = document.getElementById(styleId);
         if (!styleEl) {
             styleEl = document.createElement("style");
@@ -117,9 +117,9 @@ export default definePlugin({
 
         // Schreibe hier deine CSS-Styles:
         styleEl.textContent = \`
-            /* Sanfter violetter Glow-Effekt */
+            /* Sanfter Grau-Weiß Glow-Effekt */
             .sidebar_a4d4d1 {
-                box-shadow: inset 0 0 10px rgba(138, 43, 226, 0.2);
+                box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.14);
             }
         \`;
 
@@ -127,7 +127,7 @@ export default definePlugin({
     },
 
     stop() {
-        const styleEl = document.getElementById("qualcord-custom-neon-style");
+        const styleEl = document.getElementById("zencord-custom-glow-style");
         if (styleEl) styleEl.remove();
         showToast("NeonGlowStyles CSS entfernt.");
     }
@@ -137,11 +137,11 @@ export default definePlugin({
     chatButton: {
         title: "Chatbar Button",
         description: "Fügt der Discord-Nachrichtenzeile einen neuen Button hinzu",
-        code: `// Qualcord Live Plugin - Chatbar Button Template
+        code: `// ZenCord Live Plugin - Chatbar Button Template
 export default definePlugin({
     name: "CustomChatButton",
     description: "Erstellt einen benutzerdefinierten Button in der Chatbar",
-    authors: [{ name: "Qualcord User" }],
+    authors: [{ name: "ZenCord User" }],
 
     chatBarButton: {
         render: () => {
@@ -156,9 +156,9 @@ export default definePlugin({
                     alignItems: "center"
                 },
                 onClick: () => {
-                    showToast("⚡ Button geklickt! Grüße von Qualcord!", { variant: "success" });
+                    showToast("⚡ Button geklickt! Grüße von ZenCord!", { variant: "success" });
                 },
-                title: "Mein Qualcord Button"
+                title: "Mein ZenCord Button"
             }, "⚡");
         }
     },
@@ -176,11 +176,11 @@ export default definePlugin({
     messageSpy: {
         title: "Message Listener",
         description: "Reagiert auf eintreffende Chat-Nachrichten in Echtzeit",
-        code: `// Qualcord Live Plugin - Message Listener Template
+        code: `// ZenCord Live Plugin - Message Listener Template
 export default definePlugin({
     name: "LiveMessageListener",
     description: "Reagiert live auf Nachrichten im Chat",
-    authors: [{ name: "Qualcord User" }],
+    authors: [{ name: "ZenCord User" }],
 
     flux: {
         MESSAGE_CREATE(event) {
@@ -209,11 +209,11 @@ export default definePlugin({
     minimal: {
         title: "Leere Vorlage (Blank)",
         description: "Ein sauberes Minimal-Plugin zum freien Programmieren",
-        code: `// Qualcord Live Plugin - Minimal Template
+        code: `// ZenCord Live Plugin - Minimal Template
 export default definePlugin({
     name: "MeinPlugin",
     description: "Mein eigenes, live in Discord programmiertes Plugin",
-    authors: [{ name: "Qualcord User" }],
+    authors: [{ name: "ZenCord User" }],
 
     start() {
         showToast("MeinPlugin gestartet!", { variant: "success" });
@@ -270,8 +270,8 @@ export function getAllLivePlugins(): LivePlugin[] {
         {
             id: "starter_slash_command",
             name: "MeinSlashCommand",
-            description: "Fuegt den /qualcord Chat-Befehl hinzu",
-            author: "Qualcord User",
+            description: "Fuegt den /zencord Chat-Befehl hinzu",
+            author: "ZenCord User",
             code: LIVE_PLUGIN_TEMPLATES.slashCommand.code,
             enabled: true,
             createdAt: Date.now(),
@@ -367,7 +367,7 @@ export function transformPluginCode(rawCode: string): string {
     let code = rawCode.trim();
 
     // Remove top-level import statements to avoid SyntaxError
-    code = code.replace(/^\s*import\s+.*?;?\s*$/gm, "// [Import auto-resolved by Qualcord]");
+    code = code.replace(/^\s*import\s+.*?;?\s*$/gm, "// [Import auto-resolved by ZenCord]");
 
     // Convert export default to return
     code = code.replace(/^\s*export\s+default\s+/m, "return ");
@@ -484,8 +484,8 @@ export function executeLivePlugin(
         }
 
         pluginResult.name = pluginName;
-        pluginResult.description ||= fallbackMeta?.description || "Live in Discord erstelltes Qualcord-Plugin";
-        pluginResult.authors ||= [{ name: fallbackMeta?.author || "Qualcord User" }];
+        pluginResult.description ||= fallbackMeta?.description || "Live in Discord erstelltes ZenCord-Plugin";
+        pluginResult.authors ||= [{ name: fallbackMeta?.author || "ZenCord User" }];
 
         // Stop previous instance if already running
         if ((Plugins as any)[pluginName]) {

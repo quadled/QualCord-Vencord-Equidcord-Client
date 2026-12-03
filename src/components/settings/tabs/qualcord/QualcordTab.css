@@ -55,7 +55,7 @@
 
 /* ======================================================== */
 
-/* Qualcord Custom HTML Dashboard                           */
+/* ZenCord Custom HTML Dashboard                            */
 
 /* ======================================================== */
 .qualcord-dashboard {
@@ -63,9 +63,9 @@
     padding: 24px;
     margin-bottom: 24px;
     border-radius: 16px;
-    background: linear-gradient(135deg, rgb(88 101 242 / 25%) 0%, rgb(138 43 226 / 20%) 50%, rgb(20 20 30 / 70%) 100%);
-    border: 1px solid rgb(88 101 242 / 35%);
-    box-shadow: 0 8px 32px 0 rgb(0 0 0 / 37%);
+    background: linear-gradient(135deg, rgb(255 255 255 / 9%) 0%, rgb(161 161 170 / 5%) 50%, rgb(18 18 22 / 90%) 100%);
+    border: 1px solid rgb(255 255 255 / 14%);
+    box-shadow: 0 8px 32px 0 rgb(0 0 0 / 42%);
     backdrop-filter: blur(12px);
     overflow: hidden;
 }
@@ -78,7 +78,7 @@
     width: 150px;
     height: 150px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgb(88 101 242 / 40%), transparent 70%);
+    background: radial-gradient(circle, rgb(255 255 255 / 12%), transparent 70%);
     pointer-events: none;
 }
 
@@ -96,15 +96,15 @@
 }
 
 .qualcord-badge {
-    padding: 3px 8px;
+    padding: 3px 9px;
     border-radius: 6px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
     text-transform: uppercase;
-    background: #5865F2;
-    color: white;
+    background: #ffffff;
+    color: #09090b;
     letter-spacing: 0.5px;
-    box-shadow: 0 0 10px rgb(88 101 242 / 50%);
+    box-shadow: 0 0 10px rgb(255 255 255 / 22%);
 }
 
 .qualcord-stats-grid {
@@ -117,18 +117,18 @@
 .qualcord-stat-card {
     padding: 14px;
     background: rgb(255 255 255 / 4%);
-    border: 1px solid rgb(255 255 255 / 8%);
+    border: 1px solid rgb(255 255 255 / 9%);
     border-radius: 12px;
     display: flex;
     flex-direction: column;
     gap: 4px;
-    transition: transform 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .qualcord-stat-card:hover {
     transform: translateY(-2px);
-    border-color: rgb(88 101 242 / 50%);
-    background: rgb(88 101 242 / 8%);
+    border-color: rgb(255 255 255 / 32%);
+    background: rgb(255 255 255 / 8%);
 }
 
 .qualcord-stat-value {

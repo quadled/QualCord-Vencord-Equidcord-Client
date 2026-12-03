@@ -92,26 +92,26 @@ export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, on
         {
             condition: isUserPlugin,
             src: QUALCORD_LOGO,
-            alt: "Qualcord",
-            title: "Qualcord Eigenes Plugin"
+            alt: "ZenCord",
+            title: "ZenCord Eigenes Plugin"
         },
         {
             condition: isModifiedPlugin,
             src: QUALCORD_LOGO,
-            alt: "Qualcord",
-            title: "Qualcord Modifiziertes Plugin"
+            alt: "ZenCord",
+            title: "ZenCord Modifiziertes Plugin"
         },
         {
             condition: isEquicordPlugin,
             src: QUALCORD_LOGO,
-            alt: "Qualcord",
-            title: "Qualcord Plugin"
+            alt: "ZenCord",
+            title: "ZenCord Plugin"
         },
         {
             condition: isVencordPlugin,
             src: QUALCORD_LOGO,
-            alt: "Qualcord",
-            title: "Qualcord Plugin"
+            alt: "ZenCord",
+            title: "ZenCord Plugin"
         }
     ];
 
@@ -153,7 +153,7 @@ export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, on
 
     return (
         <AddonCard
-            name={plugin.name}
+            name={plugin.displayName || plugin.name}
             sourceBadge={sourceBadge}
             tooltip={tooltip}
             description={plugin.description}

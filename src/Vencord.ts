@@ -150,7 +150,7 @@ async function runUpdateCheck() {
                 notifiedForUpdatesThisSession = true;
 
                 showNotice(
-                    "Qualcord wurde aktualisiert!",
+                    "ZenCord wurde aktualisiert!",
                     "Neu starten",
                     () => {
                         popNotice();
@@ -165,7 +165,7 @@ async function runUpdateCheck() {
         notifiedForUpdatesThisSession = true;
 
         showNotice(
-            "Eine neue Version von Qualcord ist verfügbar!",
+            "Eine neue Version von ZenCord ist verfügbar!",
             "Update ansehen",
             () => openSettingsTabModal(UpdaterTab!)
         );
@@ -178,13 +178,13 @@ async function init() {
     await onceReady;
     startAllPlugins(StartAt.WebpackReady);
 
-    // Qualcord Live Plugin Studio & Community Features
+    // ZenCord Live Plugin Studio & Community Features
     try {
         initLivePlugins();
         initQualcordCommunity();
         checkAndShowQualcordUpdateModal();
     } catch (e) {
-        console.error("[Qualcord] Error initializing live plugins, community or update modal:", e);
+        console.error("[ZenCord] Error initializing live plugins, community or update modal:", e);
     }
 
     syncSettings();
@@ -205,7 +205,7 @@ async function init() {
                 "Webpack has finished initialising, but some patches haven't been applied yet.",
                 "This might be expected since some Modules are lazy loaded, but please verify",
                 "that all plugins are working as intended.",
-                "You are seeing this warning because this is a Development build of Qualcord.",
+                "You are seeing this warning because this is a Development build of ZenCord.",
                 "\nThe following patches have not been applied:",
                 "\n\n" + pendingPatches.map(p => `${p.plugin}: ${p.find}`).join("\n")
             );
@@ -218,11 +218,12 @@ startAllPlugins(StartAt.Init);
 init();
 
 try {
+    (window as any).ZenCord = (window as any).Vencord;
     (window as any).Qualcord = (window as any).Vencord;
     console.log(
-        "%c Qualcord %c Geladen mit eigenen Plugins ",
-        "background: #5865F2; color: #ffffff; font-weight: bold; padding: 3px 6px; border-radius: 3px 0 0 3px;",
-        "background: #23272A; color: #5865F2; font-weight: bold; padding: 3px 6px; border-radius: 0 3px 3px 0;"
+        "%c ZenCord %c Geladen mit eigenen Plugins ",
+        "background: #ffffff; color: #111214; font-weight: bold; padding: 3px 6px; border-radius: 3px 0 0 3px;",
+        "background: #18181b; color: #e4e4e7; font-weight: bold; padding: 3px 6px; border-radius: 0 3px 3px 0;"
     );
 } catch {}
 

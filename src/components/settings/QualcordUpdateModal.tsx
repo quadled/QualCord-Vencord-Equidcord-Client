@@ -12,7 +12,7 @@ import { Modal, openModal, React, useEffect, useMemo, useState } from "@webpack/
 import { QUALCORD_LOGO } from "../../qualcordLogo";
 import { QUALCORD_BUILD, QUALCORD_VERSION } from "../../qualcordVersion";
 
-const LAST_SEEN_KEY = "Qualcord_LastSeenChangelogVersion";
+const LAST_SEEN_KEY = "ZenCord_LastSeenChangelogVersion";
 const GITHUB_REPO = "quadled/ZenCord";
 const DISCORD_INVITE = "https://discord.gg/Pk3dVqS5Hn";
 
@@ -37,38 +37,39 @@ interface HighlightItem {
 
 const HIGHLIGHTS: HighlightItem[] = [
     {
-        id: "discord-update-fixes",
-        icon: "🛠️",
-        title: "Stabilität & Discord-Update-Fixes",
-        badge: { text: "NEU", bg: "#57F287", color: "#0b0e11" },
-        accent: "#57F287",
-        description: () => "Kompatibilität für aktuelle Discord-Builds (React 19 & Rspack) wiederhergestellt: UI-Sounds, DM-Liste, Chat-Namen, Questify und Core-Extraktoren laufen wieder ohne Abstürze."
+        id: "zencord-v2",
+        icon: "◈",
+        title: "ZenCord 2 Rebrand & Grau-Weiß Design",
+        badge: { text: "v2.0.0", bg: "#ffffff", color: "#09090b" },
+        accent: "#ffffff",
+        description: () => "Komplettes Rebranding zu ZenCord 2 inklusive neuem Logo, aufgeräumter GitHub-Historie, neuem Grau-Weiß-Design in Einstellungen & Update-Log sowie dem ZenCord 2-Badge in der oberen Titelleiste."
     },
     {
-        id: "qualquester",
-        icon: "⚡",
-        title: "QualQuester in der Titelleiste",
-        badge: { text: "GEFIXT", bg: "#5865F2", color: "#ffffff" },
-        accent: "#5865F2",
+        id: "questify",
+        icon: "◎",
+        title: "Questify v5.0.0 (ehem. QualQuester)",
+        badge: { text: "UPDATE", bg: "rgba(255, 255, 255, 0.14)", color: "#ffffff" },
+        accent: "#d4d4d8",
         description: () => (
             <>
-                Über das Quest-Icon oben rechts in der Titelleiste oder per <code>/qualquester</code> erledigst du Video-, Game-, Streaming- und Aktivitäts-Quests automatisch inklusive RestAPI-Fix.
+                Über das Quest-Icon oben oder per <code>/questify</code> öffnest du das neue Glassmorphism-UI mit automatischem Quest-Abruf, Suche & Filtern, gespeicherten Optionen, Statuskarten und <code>—</code>-Minimierleiste.
             </>
         )
     },
     {
-        id: "live-studio",
-        icon: "💻",
-        title: "Live Plugin Studio (In-App IDE)",
-        accent: "#8A2BE2",
-        description: () => "Programmiere, teste und starte eigene Plugins direkt in Discord — mit Vorlagen, sofortiger Ausführung ohne Neustart und lokaler Speicherung."
+        id: "compact-audio",
+        icon: "◉",
+        title: "CompactAudioButtons & Call-Leiste",
+        badge: { text: "NEU", bg: "rgba(255, 255, 255, 0.14)", color: "#ffffff" },
+        accent: "#a1a1aa",
+        description: () => "Mute (1× Klick) und Full Mute (Doppelklick) in einem Audio-Icon mit reinem Hover-Menü ohne Tooltip; Kamera, Screen Share, Aktivitäten & Soundboard im Call oben als Hover-Icon gebündelt."
     },
     {
-        id: "updater-sidebar",
-        icon: "🔄",
-        title: "GitHub-Updater & ZenCord Sidebar",
-        accent: "#FEE75C",
-        description: () => "Saubere Versionsprüfung ohne Update-Schleifen, angepinnter ZenCord Community Server ganz oben in der Serverliste und dieses neu gestaltete Update-Fenster."
+        id: "dm-call-timer-flames",
+        icon: "◷",
+        title: "DMCallTimer & ChatFlames HTTPS-Sync",
+        accent: "#71717a",
+        description: () => "Zeigt die aktive Call-Dauer direkt im DM-Header neben dem Gesprächsnamen an und synchronisiert bestehende ChatFlames zuverlässig per HTTPS über qualcord.quadled.de/flame."
     }
 ];
 
@@ -101,7 +102,7 @@ export async function checkAndShowQualcordUpdateModal() {
             }, 1400);
         }
     } catch (e) {
-        console.warn("[Qualcord] Error during update screen check:", e);
+        console.warn("[ZenCord] Error during update screen check:", e);
     }
 }
 
@@ -120,7 +121,7 @@ function QualcordUpdateModal(props: any) {
         fetch(`https://api.github.com/repos/${GITHUB_REPO}/commits?per_page=20`, {
             headers: {
                 Accept: "application/vnd.github+json",
-                "User-Agent": "QualcordClient/1.0"
+                "User-Agent": "ZenCordClient/2.0"
             }
         })
             .then(res => {
@@ -135,7 +136,7 @@ function QualcordUpdateModal(props: any) {
                     return {
                         hash: fullHash.slice(0, 7),
                         fullHash,
-                        author: c.commit?.author?.name || c.author?.login || "Qualcord Dev",
+                        author: c.commit?.author?.name || c.author?.login || "ZenCord Dev",
                         message: lines[0] || "Update",
                         details: lines.slice(1).join(" · "),
                         date: c.commit?.author?.date
@@ -190,23 +191,23 @@ function QualcordUpdateModal(props: any) {
                     />
                     <div style={{ minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: "16px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                            <span>ZenCord Update-Log</span>
+                            <span>ZenCord 2 Update-Log</span>
                             <span
                                 style={{
-                                    background: "linear-gradient(135deg, #5865F2, #8A2BE2)",
-                                    color: "#ffffff",
+                                    background: "#ffffff",
+                                    color: "#09090b",
                                     padding: "2px 9px",
                                     borderRadius: "999px",
                                     fontSize: "11px",
-                                    fontWeight: 700,
+                                    fontWeight: 800,
                                     letterSpacing: "0.2px"
                                 }}
                             >
                                 v{QUALCORD_VERSION} · Build {QUALCORD_BUILD}
                             </span>
                         </div>
-                        <div style={{ fontSize: "12px", color: "#b5bac1", marginTop: "3px" }}>
-                            Erfolgreich installiert — Änderungen & Updates im Überblick
+                        <div style={{ fontSize: "12px", color: "#a1a1aa", marginTop: "3px" }}>
+                            Erfolgreich installiert — Änderungen &amp; Updates im Überblick
                         </div>
                     </div>
                 </div>
@@ -237,9 +238,9 @@ function QualcordUpdateModal(props: any) {
                         onClick={() => setActiveTab("features")}
                         style={{
                             flex: 1,
-                            background: activeTab === "features" ? "rgba(88, 101, 242, 0.24)" : "rgba(255, 255, 255, 0.03)",
-                            border: activeTab === "features" ? "1px solid #5865F2" : "1px solid rgba(255, 255, 255, 0.08)",
-                            color: activeTab === "features" ? "#ffffff" : "#b5bac1",
+                            background: activeTab === "features" ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.03)",
+                            border: activeTab === "features" ? "1px solid rgba(255, 255, 255, 0.35)" : "1px solid rgba(255, 255, 255, 0.08)",
+                            color: activeTab === "features" ? "#ffffff" : "#a1a1aa",
                             padding: "8px 12px",
                             borderRadius: "8px",
                             fontWeight: 700,
@@ -248,16 +249,16 @@ function QualcordUpdateModal(props: any) {
                             transition: "all 0.15s ease"
                         }}
                     >
-                        ⚡ Highlights & Features
+                        ◈ Highlights &amp; Features
                     </button>
                     <button
                         type="button"
                         onClick={() => setActiveTab("commits")}
                         style={{
                             flex: 1,
-                            background: activeTab === "commits" ? "rgba(88, 101, 242, 0.24)" : "rgba(255, 255, 255, 0.03)",
-                            border: activeTab === "commits" ? "1px solid #5865F2" : "1px solid rgba(255, 255, 255, 0.08)",
-                            color: activeTab === "commits" ? "#ffffff" : "#b5bac1",
+                            background: activeTab === "commits" ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.03)",
+                            border: activeTab === "commits" ? "1px solid rgba(255, 255, 255, 0.35)" : "1px solid rgba(255, 255, 255, 0.08)",
+                            color: activeTab === "commits" ? "#ffffff" : "#a1a1aa",
                             padding: "8px 12px",
                             borderRadius: "8px",
                             fontWeight: 700,
@@ -409,8 +410,8 @@ function QualcordUpdateModal(props: any) {
                                         type="button"
                                         onClick={() => loadCommits(true)}
                                         style={{
-                                            background: "rgba(88, 101, 242, 0.25)",
-                                            border: "1px solid #5865F2",
+                                            background: "rgba(255, 255, 255, 0.14)",
+                                            border: "1px solid rgba(255, 255, 255, 0.3)",
                                             color: "#ffffff",
                                             borderRadius: "6px",
                                             padding: "6px 14px",
@@ -460,8 +461,8 @@ function QualcordUpdateModal(props: any) {
                                             </div>
                                             <code
                                                 style={{
-                                                    background: "rgba(88, 101, 242, 0.22)",
-                                                    color: "#a5b4fc",
+                                                    background: "rgba(255, 255, 255, 0.12)",
+                                                    color: "#e4e4e7",
                                                     padding: "2px 7px",
                                                     borderRadius: "5px",
                                                     fontSize: "11px",
@@ -473,11 +474,11 @@ function QualcordUpdateModal(props: any) {
                                             </code>
                                         </div>
                                         {c.details && (
-                                            <div style={{ fontSize: "11.5px", color: "#b5bac1", lineHeight: "1.35" }}>
+                                            <div style={{ fontSize: "11.5px", color: "#a1a1aa", lineHeight: "1.35" }}>
                                                 {c.details}
                                             </div>
                                         )}
-                                        <div style={{ fontSize: "11px", color: "#949ba4" }}>
+                                        <div style={{ fontSize: "11px", color: "#71717a" }}>
                                             {c.author}{c.date ? ` • ${c.date}` : ""}
                                         </div>
                                     </a>
@@ -506,7 +507,7 @@ function QualcordUpdateModal(props: any) {
                             rel="noreferrer"
                             style={{
                                 fontSize: "12px",
-                                color: "#8ea1e1",
+                                color: "#e4e4e7",
                                 textDecoration: "none",
                                 fontWeight: 600,
                                 display: "flex",
@@ -522,7 +523,7 @@ function QualcordUpdateModal(props: any) {
                             rel="noreferrer"
                             style={{
                                 fontSize: "12px",
-                                color: "#a5b4fc",
+                                color: "#d4d4d8",
                                 textDecoration: "none",
                                 fontWeight: 600,
                                 display: "flex",
@@ -537,15 +538,15 @@ function QualcordUpdateModal(props: any) {
                         type="button"
                         onClick={props.onClose}
                         style={{
-                            background: "linear-gradient(135deg, #5865F2, #8A2BE2)",
-                            color: "#ffffff",
+                            background: "#ffffff",
+                            color: "#09090b",
                             border: "none",
                             borderRadius: "8px",
                             padding: "8px 20px",
-                            fontWeight: 700,
+                            fontWeight: 800,
                             fontSize: "13px",
                             cursor: "pointer",
-                            boxShadow: "0 2px 10px rgba(88, 101, 242, 0.35)"
+                            boxShadow: "0 2px 10px rgba(255, 255, 255, 0.18)"
                         }}
                     >
                         Schließen

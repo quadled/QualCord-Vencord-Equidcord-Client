@@ -29,8 +29,8 @@ function LivePluginStudioModal(props: any) {
 
     // Current editing fields
     const [pluginName, setPluginName] = useState("MeinPlugin");
-    const [pluginDesc, setPluginDesc] = useState("Live in Discord erstelltes Qualcord-Plugin");
-    const [pluginAuthor, setPluginAuthor] = useState("Qualcord User");
+    const [pluginDesc, setPluginDesc] = useState("Live in Discord erstelltes ZenCord-Plugin");
+    const [pluginAuthor, setPluginAuthor] = useState("ZenCord User");
     const [code, setCode] = useState(LIVE_PLUGIN_TEMPLATES.slashCommand.code);
 
     const gutterRef = useRef<HTMLDivElement>(null);
@@ -38,7 +38,7 @@ function LivePluginStudioModal(props: any) {
     // Live terminal log output
     const [logs, setLogs] = useState<Array<{ text: string; type: "info" | "success" | "error"; time: string; }>>([
         {
-            text: `Willkommen im Qualcord Live Plugin Studio (v${QUALCORD_VERSION})! Wähle eine Vorlage oder schreibe direkt Code.`,
+            text: `Willkommen im ZenCord Live Plugin Studio (v${QUALCORD_VERSION})! Wähle eine Vorlage oder schreibe direkt Code.`,
             type: "info",
             time: new Date().toLocaleTimeString()
         }
@@ -64,7 +64,7 @@ function LivePluginStudioModal(props: any) {
         setSelectedPluginId(plugin.id);
         setPluginName(plugin.name);
         setPluginDesc(plugin.description || "");
-        setPluginAuthor(plugin.author || "Qualcord User");
+        setPluginAuthor(plugin.author || "ZenCord User");
         setCode(plugin.code || "");
         addLog(`Plugin '${plugin.name}' geladen.`, "info");
     };
@@ -76,8 +76,8 @@ function LivePluginStudioModal(props: any) {
             const newPlugin: LivePlugin = {
                 id: "plugin_" + Date.now(),
                 name: "NeuesPlugin" + count,
-                description: "Mein eigenes Qualcord Plugin",
-                author: "Qualcord User",
+                description: "Mein eigenes ZenCord Plugin",
+                author: "ZenCord User",
                 code: LIVE_PLUGIN_TEMPLATES.minimal.code,
                 enabled: true,
                 createdAt: Date.now(),
@@ -148,7 +148,7 @@ function LivePluginStudioModal(props: any) {
                 id,
                 name: pluginName.trim() || "Unbenannt",
                 description: pluginDesc.trim(),
-                author: pluginAuthor.trim() || "Qualcord User",
+                author: pluginAuthor.trim() || "ZenCord User",
                 code,
                 enabled: true,
                 createdAt: Date.now(),
@@ -241,7 +241,7 @@ function LivePluginStudioModal(props: any) {
                         <div style={{ fontWeight: 800, fontSize: "16px", color: "#ffffff" }}>
                             ZenCord Live Plugin Studio
                         </div>
-                        <div style={{ fontSize: "11px", color: "#a5b4fc" }}>
+                        <div style={{ fontSize: "11px", color: "#a1a1aa" }}>
                             Programmiere, teste und starte deine eigenen Plugins live in Discord
                         </div>
                     </div>
@@ -274,19 +274,19 @@ function LivePluginStudioModal(props: any) {
                     <button
                         onClick={handleCreateNew}
                         style={{
-                            background: "linear-gradient(135deg, #5865F2, #8A2BE2)",
-                            color: "#ffffff",
+                            background: "#ffffff",
+                            color: "#09090b",
                             border: "none",
                             borderRadius: "5px",
                             padding: "8px 12px",
-                            fontWeight: 700,
+                            fontWeight: 800,
                             fontSize: "12px",
                             cursor: "pointer",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
                             gap: "6px",
-                            boxShadow: "0 2px 8px rgba(88, 101, 242, 0.35)"
+                            boxShadow: "0 2px 8px rgba(255, 255, 255, 0.16)"
                         }}
                     >
                         + Neues Plugin
@@ -313,7 +313,7 @@ function LivePluginStudioModal(props: any) {
                                             borderRadius: "5px",
                                             cursor: "pointer",
                                             background: isSelected ? "#2b2d31" : "#18191c",
-                                            borderLeft: isSelected ? "3px solid #5865F2" : "3px solid transparent",
+                                            borderLeft: isSelected ? "3px solid #ffffff" : "3px solid transparent",
                                             display: "flex",
                                             flexDirection: "column",
                                             gap: "2px",
@@ -390,7 +390,7 @@ function LivePluginStudioModal(props: any) {
                                     }}
                                 >
                                     <option value="" disabled>-- Vorlage laden --</option>
-                                    <option value="slashCommand">⚡ Slash Command (/qualcord)</option>
+                                    <option value="slashCommand">⚡ Slash Command (/zencord)</option>
                                     <option value="toastNotification">🔔 Toast Benachrichtigung</option>
                                     <option value="customCss">🎨 Custom CSS Styling</option>
                                     <option value="chatButton">💬 Chatbar Button</option>
@@ -556,12 +556,12 @@ function LivePluginStudioModal(props: any) {
                             <button
                                 onClick={() => handleSave(true)}
                                 style={{
-                                    background: "#5865F2",
-                                    color: "#ffffff",
+                                    background: "#ffffff",
+                                    color: "#09090b",
                                     border: "none",
                                     borderRadius: "4px",
                                     padding: "6px 14px",
-                                    fontWeight: 700,
+                                    fontWeight: 800,
                                     fontSize: "12px",
                                     cursor: "pointer"
                                 }}

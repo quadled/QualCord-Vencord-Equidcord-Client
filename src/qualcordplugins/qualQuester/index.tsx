@@ -37,9 +37,9 @@ function QuestHeaderButton() {
             icon={QuestIcon as ComponentType<any>}
             tooltip="Questify"
             onClick={() => {
-                const isRunning = (window as any).qualquesterLock || (window as any).orionLock;
+                const isRunning = (window as any).questifyLock || (window as any).qualquesterLock || (window as any).orionLock;
                 if (isRunning) {
-                    const ui = document.getElementById("qualquester-ui") || document.getElementById("orion-ui");
+                    const ui = document.getElementById("questify-ui") || document.getElementById("qualquester-ui") || document.getElementById("orion-ui");
                     if (ui) {
                         ui.style.display = ui.style.display === "none" ? "flex" : "none";
                     }
@@ -53,8 +53,9 @@ function QuestHeaderButton() {
 
 export default definePlugin({
     name: "QualQuester",
+    displayName: "Questify",
     description: "Fügt ein Questify-Icon in der Discord-Titelleiste hinzu, um Quests automatisch im modernen ZenCord Questify zu erledigen.",
-    searchTerms: ["Questify", "QualQuester", "Quest", "Orbs"],
+    searchTerms: ["Questify", "Quest", "Orbs", "ZenCord"],
     authors: [Devs.Qualcord],
     dependencies: ["HeaderBarAPI", "CommandsAPI"],
     enabledByDefault: true,
@@ -72,37 +73,9 @@ export default definePlugin({
             description: "ZenCord Questify öffnen oder umschalten",
             inputType: ApplicationCommandInputType.BUILT_IN,
             execute: () => {
-                const isRunning = (window as any).qualquesterLock || (window as any).orionLock;
+                const isRunning = (window as any).questifyLock || (window as any).qualquesterLock || (window as any).orionLock;
                 if (isRunning) {
-                    const ui = document.getElementById("qualquester-ui") || document.getElementById("orion-ui");
-                    if (ui) ui.style.display = "flex";
-                } else {
-                    launchQualquester();
-                }
-            }
-        },
-        {
-            name: "qualquester",
-            description: "Questify (QualQuester Alias) öffnen oder umschalten",
-            inputType: ApplicationCommandInputType.BUILT_IN,
-            execute: () => {
-                const isRunning = (window as any).qualquesterLock || (window as any).orionLock;
-                if (isRunning) {
-                    const ui = document.getElementById("qualquester-ui") || document.getElementById("orion-ui");
-                    if (ui) ui.style.display = "flex";
-                } else {
-                    launchQualquester();
-                }
-            }
-        },
-        {
-            name: "orion",
-            description: "Questify (Orion Alias) öffnen",
-            inputType: ApplicationCommandInputType.BUILT_IN,
-            execute: () => {
-                const isRunning = (window as any).qualquesterLock || (window as any).orionLock;
-                if (isRunning) {
-                    const ui = document.getElementById("qualquester-ui") || document.getElementById("orion-ui");
+                    const ui = document.getElementById("questify-ui") || document.getElementById("qualquester-ui") || document.getElementById("orion-ui");
                     if (ui) ui.style.display = "flex";
                 } else {
                     launchQualquester();
