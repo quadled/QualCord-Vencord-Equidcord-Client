@@ -2,20 +2,20 @@
     [switch]$Uninstall
 )
 
-# Qualcord 1-Click Installer & Uninstaller for PowerShell
+# ZenCord 1-Click Installer & Uninstaller for PowerShell
 # Aufruf im PowerShell Terminal:
 # Installation:
-# irm https://raw.githubusercontent.com/quadled/QualCord-Vencord-Equidcord-Client/main/installer/install.ps1 | iex
+# irm https://raw.githubusercontent.com/quadled/ZenCord/main/installer/install.ps1 | iex
 # Deinstallation:
-# & ([scriptblock]::Create((irm https://raw.githubusercontent.com/quadled/QualCord-Vencord-Equidcord-Client/main/installer/install.ps1))) -Uninstall
+# & ([scriptblock]::Create((irm https://raw.githubusercontent.com/quadled/ZenCord/main/installer/install.ps1))) -Uninstall
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 Write-Host "====================================================" -ForegroundColor Magenta
 if ($Uninstall) {
-    Write-Host "         ⚡ Qualcord Client Deinstallation" -ForegroundColor Red
+    Write-Host "         ⚡ ZenCord Client Deinstallation" -ForegroundColor Red
 } else {
-    Write-Host "         ⚡ Qualcord Client 1-Klick Installer" -ForegroundColor Cyan
+    Write-Host "         ⚡ ZenCord Client 1-Klick Installer" -ForegroundColor Cyan
 }
 Write-Host "====================================================" -ForegroundColor Magenta
 Write-Host ""
@@ -132,7 +132,7 @@ if (-not (Test-Path $qualcordDir)) {
 
 $localScriptZip = if ($PSScriptRoot) { Join-Path $PSScriptRoot "Qualcord-dist.zip" } else { $null }
 $tempZip = Join-Path $env:TEMP "qualcord_installer_$([Guid]::NewGuid().ToString('N')).zip"
-$downloadUrl = "https://raw.githubusercontent.com/quadled/QualCord-Vencord-Equidcord-Client/main/installer/Qualcord-dist.zip"
+$downloadUrl = "https://raw.githubusercontent.com/quadled/ZenCord/main/installer/Qualcord-dist.zip"
 
 if ($localScriptZip -and (Test-Path $localScriptZip)) {
     Write-Host "-> Verwende lokales Qualcord Archiv..." -ForegroundColor Cyan

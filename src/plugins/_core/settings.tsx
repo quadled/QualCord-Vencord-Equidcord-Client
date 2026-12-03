@@ -195,39 +195,39 @@ export default definePlugin({
         const QualcordSidebarIcon = () => (
             <img
                 src={QUALCORD_LOGO}
-                alt="Qualcord"
+                alt="ZenCord"
                 width={18}
                 height={18}
-                style={{ borderRadius: "50%", verticalAlign: "middle" }}
+                style={{ borderRadius: "5px", verticalAlign: "middle" }}
             />
         );
 
         const equicordEntries: SettingsLayoutNode[] = [
             buildEntry({
                 key: "equicord_main",
-                title: "Qualcord",
-                panelTitle: "Qualcord Settings",
+                title: "ZenCord",
+                panelTitle: "ZenCord Settings",
                 Component: QualcordTab,
                 Icon: QualcordSidebarIcon as any
             }),
             buildEntry({
                 key: "equicord_plugins",
                 title: "Plugins",
-                panelTitle: "Qualcord Plugins",
+                panelTitle: "ZenCord Plugins",
                 Component: PluginsTab,
                 Icon: PluginsIcon
             }),
             buildEntry({
                 key: "equicord_themes",
                 title: "Themes",
-                panelTitle: "Qualcord Themes",
+                panelTitle: "ZenCord Themes",
                 Component: ThemesTab,
                 Icon: PaintbrushIcon
             }),
             !IS_UPDATER_DISABLED && UpdaterTab && buildEntry({
                 key: "equicord_updater",
                 title: "Updater",
-                panelTitle: "Qualcord Updater",
+                panelTitle: "ZenCord Updater",
                 Component: UpdaterTab,
                 Icon: UpdaterIcon
             }),
@@ -240,14 +240,14 @@ export default definePlugin({
             buildEntry({
                 key: "equicord_cloud",
                 title: "Cloud",
-                panelTitle: "Qualcord Cloud",
+                panelTitle: "ZenCord Cloud",
                 Component: CloudTab,
                 Icon: CloudIcon
             }),
             buildEntry({
                 key: "equicord_backup_restore",
                 title: "Backup & Restore",
-                panelTitle: "Qualcord Backup & Restore",
+                panelTitle: "ZenCord Backup & Restore",
                 Component: BackupAndRestoreTab,
                 Icon: BackupRestoreIcon
             }),
@@ -263,7 +263,7 @@ export default definePlugin({
         const equicordSection: SettingsLayoutNode = {
             key: "equicord_section",
             type: LayoutTypes.SECTION,
-            useTitle: () => "Qualcord",
+            useTitle: () => "ZenCord",
             buildLayout: () => equicordEntries
         };
 

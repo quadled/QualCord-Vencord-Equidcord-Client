@@ -67,7 +67,7 @@ async function getRepo() {
             .replace(/\.git$/, "");
         if (url) return url;
     } catch {}
-    return `https://github.com/${gitRemote || "quadled/QualCord-Vencord-Equidcord-Client"}`;
+    return `https://github.com/${gitRemote || "quadled/ZenCord"}`;
 }
 
 async function calculateGitChanges() {

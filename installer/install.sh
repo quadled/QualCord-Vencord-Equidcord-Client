@@ -1,11 +1,11 @@
 #!/usr/bin/env sh
 # ==============================================================================
-#  ⚡ Qualcord Linux Installer & Injector
-#  Copyright (c) 2026 Qualcord and contributors
+#  ⚡ ZenCord Linux Installer & Injector
+#  Copyright (c) 2026 ZenCord and contributors
 #  SPDX-License-Identifier: GPL-3.0-or-later
 #
 #  Usage:
-#    sh -c "$(curl -fsSL https://raw.githubusercontent.com/quadled/QualCord-Vencord-Equidcord-Client/main/installer/install.sh)"
+#    sh -c "$(curl -fsSL https://raw.githubusercontent.com/quadled/ZenCord/main/installer/install.sh)"
 #    ./install.sh [--uninstall] [--branch <name>]
 # ==============================================================================
 
@@ -31,7 +31,7 @@ else
 fi
 
 echo "${C_MAGENTA}====================================================${C_RESET}"
-echo "${C_BOLD}${C_CYAN}         ⚡ Qualcord Client Linux Installer${C_RESET}"
+echo "${C_BOLD}${C_CYAN}         ⚡ ZenCord Client Linux Installer${C_RESET}"
 echo "${C_MAGENTA}====================================================${C_RESET}"
 echo ""
 
@@ -45,7 +45,7 @@ else
 fi
 
 QUALCORD_DIR="${XDG_DATA_HOME:-$REAL_HOME/.local/share}/qualcord"
-GITHUB_RAW="https://raw.githubusercontent.com/quadled/QualCord-Vencord-Equidcord-Client/main"
+GITHUB_RAW="https://raw.githubusercontent.com/quadled/ZenCord/main"
 ZIP_URL="${GITHUB_RAW}/installer/Qualcord-dist.zip"
 
 DO_UNINSTALL=0

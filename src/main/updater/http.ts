@@ -17,7 +17,7 @@ import { UpdateData, Updater } from ".";
 
 const execFile = promisify(cpExecFile);
 
-const REPO = gitRemote || "quadled/QualCord-Vencord-Equidcord-Client";
+const REPO = gitRemote || "quadled/ZenCord";
 const REPO_URL = `https://github.com/${REPO}`;
 const API_COMMITS = `https://api.github.com/repos/${REPO}/commits?per_page=5`;
 const RAW_BASE = `https://raw.githubusercontent.com/${REPO}/main`;

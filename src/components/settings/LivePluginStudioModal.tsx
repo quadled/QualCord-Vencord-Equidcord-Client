@@ -232,14 +232,14 @@ function LivePluginStudioModal(props: any) {
                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                     <img
                         src={QUALCORD_LOGO}
-                        alt="Qualcord"
+                        alt="ZenCord"
                         width={26}
                         height={26}
-                        style={{ borderRadius: "50%", boxShadow: "0 0 10px rgba(138, 43, 226, 0.7)" }}
+                        style={{ borderRadius: "7px", boxShadow: "0 0 10px rgba(255, 255, 255, 0.25)" }}
                     />
                     <div>
                         <div style={{ fontWeight: 800, fontSize: "16px", color: "#ffffff" }}>
-                            Qualcord Live Plugin Studio
+                            ZenCord Live Plugin Studio
                         </div>
                         <div style={{ fontSize: "11px", color: "#a5b4fc" }}>
                             Programmiere, teste und starte deine eigenen Plugins live in Discord

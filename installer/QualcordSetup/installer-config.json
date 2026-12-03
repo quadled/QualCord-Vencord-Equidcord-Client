@@ -1,10 +1,10 @@
 {
-    "AppName": "Qualcord",
-    "Publisher": "Qualcord Community",
-    "AppVersion": "1.0.30",
+    "AppName": "ZenCord",
+    "Publisher": "ZenCord Community",
+    "AppVersion": "1.0.63",
     "ExecutableName": "Discord.exe",
     "Description": "Moderne Discord-Erweiterung mit Quest-Automatisierung, personalisierten Themes, unbegrenzten Plugins und Live Plugin Studio.",
-    "AccentColorHex": "#5865F2",
+    "AccentColorHex": "#979797",
     "DefaultLaunchOnStartup": false,
     "DefaultCreateDesktopShortcut": false,
     "DefaultCreateStartMenuShortcut": false

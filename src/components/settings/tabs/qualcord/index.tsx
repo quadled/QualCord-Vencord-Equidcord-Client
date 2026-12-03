@@ -168,19 +168,18 @@ function QualcordSettings() {
                     <div className="qualcord-title-group">
                         <img
                             src={QUALCORD_LOGO}
-                            alt="Qualcord"
+                            alt="ZenCord"
                             width={38}
                             height={38}
                             style={{
-                                borderRadius: "50%",
-                                boxShadow: "0 0 14px rgba(138, 43, 226, 0.7)",
-                                border: "2px solid rgba(255, 255, 255, 0.2)",
+                                borderRadius: "10px",
+                                boxShadow: "0 0 14px rgba(255, 255, 255, 0.25)",
                                 flexShrink: 0
                             }}
                         />
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                             <span style={{ fontSize: "24px", fontWeight: "900", color: "#ffffff", letterSpacing: "-0.5px" }}>
-                                Qualcord
+                                ZenCord
                             </span>
                             <span className="qualcord-badge">v{QUALCORD_VERSION}</span>
                         </div>
@@ -227,7 +226,7 @@ function QualcordSettings() {
             >
                 <div>
                     <div style={{ fontWeight: 800, fontSize: "16px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span>⚡ Qualcord Live Plugin Studio</span>
+                        <span>⚡ ZenCord Live Plugin Studio</span>
                         <span style={{ fontSize: "10px", background: "#5865F2", color: "#fff", padding: "2px 8px", borderRadius: "10px" }}>NEU</span>
                     </div>
                     <div style={{ fontSize: "13px", color: "#dbdee1", marginTop: "4px" }}>
@@ -306,7 +305,7 @@ function QualcordSettings() {
 
             <Heading className={Margins.top20}>Client-Einstellungen</Heading>
             <Paragraph className={Margins.bottom16}>
-                Passe das Verhalten und das Aussehen von Qualcord und Discord an deine Vorlieben an.
+                Passe das Verhalten und das Aussehen von ZenCord und Discord an deine Vorlieben an.
             </Paragraph>
             <Notice.Info className={Margins.bottom20} style={{ width: "100%" }}>
                 Du kannst festlegen, an welcher Position dieser Einstellungsbereich in der Discord-Leiste angezeigt wird, indem du das{" "}
@@ -329,7 +328,7 @@ function QualcordSettings() {
     );
 }
 
-export default wrapTab(QualcordSettings, "Qualcord Settings");
+export default wrapTab(QualcordSettings, "ZenCord Settings");
 
 export function isEquicordDonor(userId: string): boolean {
     const donorBadges = BadgeAPI.getEquicordDonorBadges(userId);

@@ -140,8 +140,8 @@ async function generateDebugInfoMessage() {
         : platformName();
 
     const info = {
-        Qualcord:
-            `v${VERSION} • [${gitHashShort}](<https://github.com/quadled/QualCord-Vencord-Equidcord-Client/commit/${gitHash}>)` +
+        ZenCord:
+            `v${VERSION} • [${gitHashShort}](<https://github.com/quadled/ZenCord/commit/${gitHash}>)` +
             `${IS_EQUIBOP ? "" : SettingsPlugin.getVersionInfo()} - ${Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(BUILD_TIMESTAMP)}`,
         Client: `${RELEASE_CHANNEL} ~ ${clientString}`,
         Platform: platformDisplay
@@ -408,9 +408,9 @@ export default definePlugin({
                         variant="primary"
                     >
                         <div>
-                            <Paragraph>You are using an externally updated Qualcord version, which we do not provide support for!</Paragraph>
+                            <Paragraph>You are using an externally updated ZenCord version, which we do not provide support for!</Paragraph>
                             <Paragraph className={Margins.top8}>
-                                Please either switch to an <Link href="https://github.com/quadled/QualCord-Vencord-Equidcord-Client">officially supported version of Qualcord</Link>, or
+                                Please either switch to an <Link href="https://github.com/quadled/ZenCord">officially supported version of ZenCord</Link>, or
                                 contact your package maintainer for support instead.
                             </Paragraph>
                         </div>

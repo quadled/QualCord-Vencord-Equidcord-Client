@@ -13,7 +13,7 @@ import { QUALCORD_LOGO } from "../../qualcordLogo";
 import { QUALCORD_BUILD, QUALCORD_VERSION } from "../../qualcordVersion";
 
 const LAST_SEEN_KEY = "Qualcord_LastSeenChangelogVersion";
-const GITHUB_REPO = "quadled/QualCord-Vencord-Equidcord-Client";
+const GITHUB_REPO = "quadled/ZenCord";
 const DISCORD_INVITE = "https://discord.gg/Pk3dVqS5Hn";
 
 interface CommitInfo {
@@ -66,9 +66,9 @@ const HIGHLIGHTS: HighlightItem[] = [
     {
         id: "updater-sidebar",
         icon: "🔄",
-        title: "GitHub-Updater & Qualcord Sidebar",
+        title: "GitHub-Updater & ZenCord Sidebar",
         accent: "#FEE75C",
-        description: () => "Saubere Versionsprüfung ohne Update-Schleifen, angepinnter Qualcord Community Server ganz oben in der Serverliste und dieses neu gestaltete Update-Fenster."
+        description: () => "Saubere Versionsprüfung ohne Update-Schleifen, angepinnter ZenCord Community Server ganz oben in der Serverliste und dieses neu gestaltete Update-Fenster."
     }
 ];
 
@@ -179,19 +179,18 @@ function QualcordUpdateModal(props: any) {
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                     <img
                         src={QUALCORD_LOGO}
-                        alt="Qualcord"
+                        alt="ZenCord"
                         width={36}
                         height={36}
                         style={{
-                            borderRadius: "50%",
-                            boxShadow: "0 0 14px rgba(138, 43, 226, 0.7)",
-                            border: "2px solid #8A2BE2",
+                            borderRadius: "9px",
+                            boxShadow: "0 0 14px rgba(255, 255, 255, 0.25)",
                             flexShrink: 0
                         }}
                     />
                     <div style={{ minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: "16px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                            <span>Qualcord Update-Log</span>
+                            <span>ZenCord Update-Log</span>
                             <span
                                 style={{
                                     background: "linear-gradient(135deg, #5865F2, #8A2BE2)",

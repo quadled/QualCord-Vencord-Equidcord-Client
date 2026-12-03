@@ -33,7 +33,7 @@
                       Stretch="Uniform" />
             </Border>
 
-            <TextBlock Text="Qualcord erfolgreich installiert!"
+            <TextBlock Text="ZenCord erfolgreich installiert!"
                        FontSize="24"
                        FontWeight="SemiBold"
                        Foreground="{StaticResource TextPrimaryBrush}"

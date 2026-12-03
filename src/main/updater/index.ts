@@ -37,14 +37,14 @@ function canUseGit(): boolean {
 
 const updater: Updater = IS_UPDATER_DISABLED
     ? {
-        getRepo: async () => `https://github.com/${gitRemote || "quadled/QualCord-Vencord-Equidcord-Client"}`,
+        getRepo: async () => `https://github.com/${gitRemote || "quadled/ZenCord"}`,
         listUpdates: async () => [],
         fetchUpdate: async () => false,
         applyUpdate: async () => false,
     }
     : {
         getRepo: async () => {
-            return `https://github.com/${gitRemote || "quadled/QualCord-Vencord-Equidcord-Client"}`;
+            return `https://github.com/${gitRemote || "quadled/ZenCord"}`;
         },
 
         listUpdates: async () => {
@@ -52,7 +52,7 @@ const updater: Updater = IS_UPDATER_DISABLED
                 try {
                     return await GitUpdater.listUpdates();
                 } catch (e) {
-                    console.warn("[Qualcord Updater] Git check failed, falling back to HTTP:", e);
+                    console.warn("[ZenCord Updater] Git check failed, falling back to HTTP:", e);
                 }
             }
             return await HttpUpdater.listUpdates();
@@ -63,7 +63,7 @@ const updater: Updater = IS_UPDATER_DISABLED
                 try {
                     return await GitUpdater.fetchUpdate();
                 } catch (e) {
-                    console.warn("[Qualcord Updater] Git fetch failed, falling back to HTTP:", e);
+                    console.warn("[ZenCord Updater] Git fetch failed, falling back to HTTP:", e);
                 }
             }
             return await HttpUpdater.fetchUpdate();
@@ -74,7 +74,7 @@ const updater: Updater = IS_UPDATER_DISABLED
                 try {
                     return await GitUpdater.applyUpdate();
                 } catch (e) {
-                    console.warn("[Qualcord Updater] Git apply failed, falling back to HTTP:", e);
+                    console.warn("[ZenCord Updater] Git apply failed, falling back to HTTP:", e);
                 }
             }
             return await HttpUpdater.applyUpdate();

@@ -180,7 +180,7 @@ public class InstallService
         if (!Directory.Exists(destinationDir))
             Directory.CreateDirectory(destinationDir);
 
-        progress.Report((45, "Lade aktuelle Qualcord-Dateien von GitHub..."));
+        progress.Report((45, "Lade aktuelle ZenCord-Dateien von GitHub..."));
 
         Stream? zipStream = null;
 
@@ -188,8 +188,8 @@ public class InstallService
         try
         {
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("QualcordInstaller/1.0");
-            var zipBytes = client.GetByteArrayAsync("https://raw.githubusercontent.com/quadled/QualCord-Vencord-Equidcord-Client/main/installer/Qualcord-dist.zip").GetAwaiter().GetResult();
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("ZenCordInstaller/1.0");
+            var zipBytes = client.GetByteArrayAsync("https://raw.githubusercontent.com/quadled/ZenCord/main/installer/Qualcord-dist.zip").GetAwaiter().GetResult();
             if (zipBytes.Length > 0)
                 zipStream = new MemoryStream(zipBytes);
         }
@@ -198,7 +198,7 @@ public class InstallService
         // 2. Fallback to embedded resource
         if (zipStream == null)
         {
-            progress.Report((48, "Nutze integriertes Qualcord-Paket..."));
+            progress.Report((48, "Nutze integriertes ZenCord-Paket..."));
             var assembly = Assembly.GetExecutingAssembly();
             string[] resourceNames = assembly.GetManifestResourceNames();
             string? targetRes = resourceNames.FirstOrDefault(r => r.EndsWith("payload.zip", StringComparison.OrdinalIgnoreCase) || r.EndsWith("QualcordDistZip", StringComparison.OrdinalIgnoreCase));
@@ -285,7 +285,7 @@ public class InstallService
 
             // 3. Extract Qualcord Files
             string qualcordDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Qualcord", "dist");
-            progress.Report((40, "Entpacke Qualcord Client..."));
+            progress.Report((40, "Entpacke ZenCord Client..."));
             log($"Kopiere Dateien nach: {qualcordDir}");
             ExtractQualcordPayload(qualcordDir, progress);
 
@@ -356,11 +356,11 @@ public class InstallService
             if (options.AutoRestartDiscord)
             {
                 progress.Report((95, "Starte Discord neu..."));
-                log("Starte Discord mit aktiver Qualcord-Erweiterung...");
+                log("Starte Discord mit aktiver ZenCord-Erweiterung...");
                 LaunchDiscord(branch);
             }
 
-            progress.Report((100, "Qualcord erfolgreich installiert!"));
+            progress.Report((100, "ZenCord erfolgreich installiert!"));
             log("Installation erfolgreich abgeschlossen!");
         }, ct);
     }

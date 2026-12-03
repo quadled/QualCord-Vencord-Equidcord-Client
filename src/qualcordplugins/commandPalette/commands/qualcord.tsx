@@ -8,18 +8,18 @@ import type { PaletteCommand } from "../api/types";
 import { BoltIcon, GearIcon, PaintIcon, RestartIcon } from "../ui/icons";
 import { openSettingsPage } from "./openSettings";
 
-const SECTION = "Qualcord";
+const SECTION = "ZenCord";
 
 export const qualcordCommands: PaletteCommand[] = [
     {
         id: "qualcord.settings",
-        title: "Open Qualcord Settings",
+        title: "Open ZenCord Settings",
         section: SECTION,
-        keywords: ["qualcord", "settings"],
+        keywords: ["zencord", "qualcord", "settings"],
         icon: GearIcon,
         actions: [{
             id: "run",
-            label: "Open Qualcord Settings",
+            label: "Open ZenCord Settings",
             run: () => void openSettingsPage("equicord_main")
         }]
     },

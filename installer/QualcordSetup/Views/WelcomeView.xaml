@@ -25,7 +25,7 @@
 
             <!-- App Title & Version Header -->
             <TextBlock x:Name="TxtAppName"
-                       Text="Qualcord"
+                       Text="ZenCord"
                        FontSize="26"
                        FontWeight="Bold"
                        Foreground="{StaticResource TextPrimaryBrush}"
@@ -34,13 +34,13 @@
             <StackPanel Orientation="Horizontal" Margin="0,4,0,14">
                 <Border Background="#1C1E26" BorderBrush="#2D303C" BorderThickness="1" CornerRadius="4" Padding="8,2" Margin="0,0,8,0">
                     <TextBlock x:Name="TxtVersion"
-                               Text="Version 1.0.30"
+                               Text="Version 1.0.63"
                                FontSize="11.5"
                                FontWeight="SemiBold"
                                Foreground="#818CF8" />
                 </Border>
                 <TextBlock x:Name="TxtPublisher"
-                           Text="bereitgestellt von Qualcord Community"
+                           Text="bereitgestellt von ZenCord Community"
                            FontSize="12.5"
                            Foreground="{StaticResource TextMutedBrush}"
                            VerticalAlignment="Center" />
@@ -58,7 +58,7 @@
                 </Border.Effect>
                 <StackPanel>
                     <TextBlock x:Name="TxtDescription"
-                               Text="Willkommen beim Qualcord Setup. Dieser Assistent erweitert Discord nahtlos um automatische Quests, individuelle Themes, hunderte Plugins und das Live Plugin Studio."
+                               Text="Willkommen beim ZenCord Setup. Dieser Assistent erweitert Discord nahtlos um automatische Quests, individuelle Themes, hunderte Plugins und das Live Plugin Studio."
                                FontSize="13"
                                Foreground="{StaticResource TextSecondaryBrush}"
                                TextWrapping="Wrap"

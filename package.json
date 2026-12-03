@@ -1,18 +1,18 @@
 {
-    "name": "qualcord",
+    "name": "zencord",
     "private": "true",
-    "version": "1.0.34",
-    "description": "Qualcord - Your custom Discord client with own plugins",
-    "homepage": "https://github.com/quadled/QualCord-Vencord-Equidcord-Client#readme",
+    "version": "1.0.63",
+    "description": "ZenCord - Your custom Discord client with own plugins",
+    "homepage": "https://github.com/quadled/ZenCord#readme",
     "bugs": {
-        "url": "https://github.com/quadled/QualCord-Vencord-Equidcord-Client/issues"
+        "url": "https://github.com/quadled/ZenCord/issues"
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/quadled/QualCord-Vencord-Equidcord-Client.git"
+        "url": "git+https://github.com/quadled/ZenCord.git"
     },
     "license": "GPL-3.0-or-later",
-    "author": "Qualcord",
+    "author": "ZenCord",
     "scripts": {
         "build": "node --require=./scripts/suppressExperimentalWarnings.js scripts/build/build.mjs",
         "buildStandalone": "pnpm build --standalone",

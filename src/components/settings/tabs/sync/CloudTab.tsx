@@ -38,10 +38,10 @@ import { Alerts, SearchableSelect, Select, useState } from "@webpack/common";
 
 import { QUALCORD_LOGO } from "../../../../qualcordLogo";
 
-const ICON_STYLE: React.CSSProperties = { width: 20, height: 20, borderRadius: "50%", verticalAlign: "middle" };
+const ICON_STYLE: React.CSSProperties = { width: 20, height: 20, borderRadius: "6px", verticalAlign: "middle" };
 
 function QualcordCloudIcon() {
-    return <img src={QUALCORD_LOGO} alt="Qualcord" style={ICON_STYLE} />;
+    return <img src={QUALCORD_LOGO} alt="ZenCord" style={ICON_STYLE} />;
 }
 
 function VencordIcon() {

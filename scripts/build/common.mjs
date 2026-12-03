@@ -261,11 +261,11 @@ export const gitRemotePlugin = {
                         .replace("git@github.com:", "")
                         .replace(/\.git$/, "");
                 } catch {
-                    remote = "quadled/QualCord-Vencord-Equidcord-Client";
+                    remote = "quadled/ZenCord";
                 }
             }
 
-            return { contents: `export default "${remote || "quadled/QualCord-Vencord-Equidcord-Client"}"` };
+            return { contents: `export default "${remote || "quadled/ZenCord"}"` };
         });
     }
 };

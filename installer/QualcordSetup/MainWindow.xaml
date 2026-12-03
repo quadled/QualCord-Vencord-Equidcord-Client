@@ -6,7 +6,7 @@
         xmlns:views="clr-namespace:CustomInstaller.Views"
         xmlns:controls="clr-namespace:CustomInstaller.Controls"
         mc:Ignorable="d"
-        Title="Qualcord Setup"
+        Title="ZenCord Setup"
         Height="490"
         Width="700"
         WindowStartupLocation="CenterScreen"
@@ -55,7 +55,7 @@
                                     Margin="14,0,0,0">
                             <controls:ZenCordLogo Width="20" Height="20" Margin="0,0,8,0" />
                             <TextBlock x:Name="TxtWindowTitle"
-                                       Text="Qualcord Client Setup"
+                                       Text="ZenCord Client Setup"
                                        FontSize="12"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        FontWeight="SemiBold"

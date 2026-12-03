@@ -23,6 +23,26 @@ const APPLE_LOGO_SVG = `
 </svg>
 `;
 
+const ZENCORD_LOGO_SVG = `
+<svg width="86" height="86" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="display: block; shape-rendering: geometricPrecision;">
+    <defs>
+        <linearGradient id="zenBootGrad" x1="10" y1="10" x2="90" y2="90" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#979797"/>
+            <stop offset="1" stop-color="#000000"/>
+        </linearGradient>
+        <filter id="zenBootGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+        </filter>
+    </defs>
+    <rect x="5" y="5" width="90" height="90" rx="26" fill="#171719" stroke="#2c2c2c" stroke-width="2"/>
+    <path d="M 50 20 C 33 20 20 33 20 50 C 20 67 33 80 50 80 C 65 80 77 69 79 55" stroke="url(#zenBootGrad)" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="50" cy="50" r="15" fill="#f8f8f8" filter="url(#zenBootGlow)"/>
+    <circle cx="50" cy="20" r="4" fill="#707070"/>
+    <circle cx="79" cy="55" r="4" fill="#2c2c2c"/>
+</svg>
+`;
+
 let activeOverlay: HTMLDivElement | null = null;
 let progressBarFill: HTMLDivElement | null = null;
 let currentProgress = 0;
@@ -44,6 +64,8 @@ function getBarColor(choice: string): string {
 
 function getLogoSvg(choice: string): string {
     switch (choice) {
+        case "zencord":
+            return ZENCORD_LOGO_SVG;
         case "apple":
             return APPLE_LOGO_SVG;
         case "discord":
@@ -248,7 +270,8 @@ const settings = definePluginSettings({
         description: "Welches Logo soll mittig auf dem schwarzen Bildschirm angezeigt werden?",
         type: OptionType.SELECT,
         options: [
-            { label: "Discord Logo (Minimalist White wie bei Apple)", value: "discord", default: true },
+            { label: "ZenCord Logo", value: "zencord", default: true },
+            { label: "Discord Logo (Minimalist White wie bei Apple)", value: "discord" },
             { label: "Apple Logo (Klassischer weißer Apfel)", value: "apple" }
         ],
         restartNeeded: false

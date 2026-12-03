@@ -1,8 +1,8 @@
 @echo off
 cd /d "%~dp0"
 echo ========================================================
-echo [Qualcord] Pushe Repository zu GitHub...
-echo Ziel: https://github.com/quadled/QualCord-Vencord-Equidcord-Client
+echo [ZenCord] Pushe Repository zu GitHub...
+echo Ziel: https://github.com/quadled/ZenCord
 echo ========================================================
 git push -u origin main
 echo.

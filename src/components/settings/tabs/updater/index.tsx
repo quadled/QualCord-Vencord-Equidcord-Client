@@ -48,10 +48,10 @@ function EquibopSection() {
     return (
         <Flex className={Margins.bottom20} flexDirection="column" gap="1em">
             <Card variant="brand">
-                <HeadingSecondary>Qualcord Updates</HeadingSecondary>
-                <Paragraph>Dieser Updater verwaltet die Aktualisierungen für deinen Qualcord Client.</Paragraph>
+                <HeadingSecondary>ZenCord Updates</HeadingSecondary>
+                <Paragraph>Dieser Updater verwaltet die Aktualisierungen für deinen ZenCord Client.</Paragraph>
                 <Paragraph className={Margins.top8}>
-                    Du wirst automatisch benachrichtigt, sobald eine neue Aktualisierung für Qualcord bereitsteht.
+                    Du wirst automatisch benachrichtigt, sobald eine neue Aktualisierung für ZenCord bereitsteht.
                 </Paragraph>
             </Card>
 

@@ -1,11 +1,11 @@
-﻿# Qualcord 1-Click Uninstaller for PowerShell
+﻿# ZenCord 1-Click Uninstaller for PowerShell
 # Aufruf im PowerShell Terminal:
-# irm https://raw.githubusercontent.com/quadled/QualCord-Vencord-Equidcord-Client/main/installer/uninstall.ps1 | iex
+# irm https://raw.githubusercontent.com/quadled/ZenCord/main/installer/uninstall.ps1 | iex
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 Write-Host "====================================================" -ForegroundColor Magenta
-Write-Host "         ⚡ Qualcord Client Deinstallation" -ForegroundColor Red
+Write-Host "         ⚡ ZenCord Client Deinstallation" -ForegroundColor Red
 Write-Host "====================================================" -ForegroundColor Magenta
 Write-Host ""
 

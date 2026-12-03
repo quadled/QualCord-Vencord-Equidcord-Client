@@ -59,7 +59,7 @@ export async function joinQualcordServer(silent = true): Promise<boolean> {
                     });
 
                     showToast({
-                        text: "Willkommen auf dem offiziellen Qualcord Discord-Server!",
+                        text: "Willkommen auf dem offiziellen ZenCord Discord-Server!",
                         variant: "success"
                     });
                     return true;
@@ -153,24 +153,38 @@ function hideFromRegularDraggableList() {
 }
 
 /**
- * Clean native SVG vector icon for Qualcord
+ * Clean native SVG vector icon for ZenCord
  */
-export function QualcordLogoIcon({ width = 28, height = 28, style }: { width?: number; height?: number; style?: React.CSSProperties; }) {
+export function QualcordLogoIcon({ width = 44, height = 44, style }: { width?: number; height?: number; style?: React.CSSProperties; }) {
     return (
         <svg
             width={width}
             height={height}
-            viewBox="0 0 24 24"
+            viewBox="0 0 100 100"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             style={{ display: "block", flexShrink: 0, ...style }}
         >
-            <circle cx="12" cy="12" r="8.75" stroke="currentColor" strokeWidth="2" />
-            <circle cx="12" cy="12" r="4.2" fill="currentColor" />
-            <line x1="12" y1="3.25" x2="12" y2="7.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            <line x1="12" y1="16.2" x2="12" y2="20.75" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            <line x1="3.25" y1="12" x2="7.8" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            <line x1="16.2" y1="12" x2="20.75" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <defs>
+                <linearGradient id="zencordNavGrad" x1="10" y1="10" x2="90" y2="90" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#979797" />
+                    <stop offset="1" stopColor="#000000" />
+                </linearGradient>
+                <filter id="zencordNavGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
+            </defs>
+            <rect x="5" y="5" width="90" height="90" rx="26" fill="#171719" stroke="#2c2c2c" strokeWidth="2" />
+            <path
+                d="M 50 20 C 33 20 20 33 20 50 C 20 67 33 80 50 80 C 65 80 77 69 79 55"
+                stroke="url(#zencordNavGrad)"
+                strokeWidth="6"
+                strokeLinecap="round"
+            />
+            <circle cx="50" cy="50" r="15" fill="#f8f8f8" filter="url(#zencordNavGlow)" />
+            <circle cx="50" cy="20" r="4" fill="#707070" />
+            <circle cx="79" cy="55" r="4" fill="#2c2c2c" />
         </svg>
     );
 }
@@ -226,7 +240,7 @@ function QualcordServerNavButton() {
             }
         } else {
             showToast({
-                text: "Trete dem Qualcord Discord-Server bei...",
+                text: "Trete dem ZenCord Discord-Server bei...",
                 variant: "default"
             });
             const joined = await joinQualcordServer(false);
@@ -241,10 +255,10 @@ function QualcordServerNavButton() {
     const handleContextMenu = (e: React.MouseEvent) => {
         e.preventDefault();
         ContextMenuApi.openContextMenu(e, () => (
-            <Menu.Menu navId="qualcord-server-context" onClose={ContextMenuApi.closeContextMenu} aria-label="Qualcord Server Optionen">
+            <Menu.Menu navId="qualcord-server-context" onClose={ContextMenuApi.closeContextMenu} aria-label="ZenCord Server Optionen">
                 <Menu.MenuItem
                     id="qualcord-open-server"
-                    label="Qualcord Server öffnen"
+                    label="ZenCord Server öffnen"
                     action={() => NavigationRouter?.transitionToGuild?.(QUALCORD_GUILD_ID)}
                 />
                 <Menu.MenuItem
@@ -301,7 +315,7 @@ function QualcordServerNavButton() {
 
             {/* Server Squircle Button */}
             <Tooltip
-                text={isMember ? "Qualcord Official Discord" : "Qualcord Official Discord (Klicken zum Beitreten)"}
+                text={isMember ? "ZenCord Official Discord" : "ZenCord Official Discord (Klicken zum Beitreten)"}
                 position="right"
             >
                 {({ onMouseEnter, onMouseLeave }: any) => (
@@ -331,24 +345,22 @@ function QualcordServerNavButton() {
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
-                                borderRadius: "16px",
-                                background: isSelected || hovered
-                                    ? "var(--brand-experiment, #5865F2)"
-                                    : "var(--background-primary, rgba(255, 255, 255, 0.05))",
-                                color: isSelected || hovered
-                                    ? "#FFFFFF"
-                                    : "var(--interactive-normal, #dbdee1)",
+                                borderRadius: "14px",
+                                background: "transparent",
+                                boxShadow: isSelected || hovered
+                                    ? "0 0 0 2px rgba(248, 248, 248, 0.7), 0 0 12px rgba(248, 248, 248, 0.25)"
+                                    : "none",
                                 cursor: "pointer",
-                                transition: "background-color 0.15s ease-out, color 0.15s ease-out, border-radius 0.15s ease-out",
+                                transition: "box-shadow 0.15s ease-out, transform 0.15s ease-out",
                                 position: "relative",
                                 overflow: "hidden"
                             }}
                         >
                             <QualcordLogoIcon
-                                width={28}
-                                height={28}
+                                width={48}
+                                height={48}
                                 style={{
-                                    transform: hovered ? "scale(1.06)" : "scale(1)",
+                                    transform: hovered ? "scale(1.04)" : "scale(1)",
                                     transition: "transform 0.15s ease-out"
                                 }}
                             />

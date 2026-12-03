@@ -17,7 +17,7 @@ let clicked = false;
 
 export default definePlugin({
     name: "Qualcord",
-    description: "Stellt Kernfunktionen für Qualcord bereit und verhindert Discord-Crashes.",
+    description: "Stellt Kernfunktionen für ZenCord bereit und verhindert Discord-Crashes.",
     tags: ["Utility"],
     dependencies: ["MessageAccessoriesAPI"],
     authors: [

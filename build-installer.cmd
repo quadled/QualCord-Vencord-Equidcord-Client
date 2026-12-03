@@ -33,7 +33,8 @@ if errorlevel 1 (
     echo [FEHLER] C# Kompilierung von QualcordInstaller.exe fehlgeschlagen!
     exit /b %errorlevel%
 )
-copy /y installer\dist\QualcordSetup.exe installer\QualcordInstaller.exe >nul
+copy /y installer\dist\ZenCordSetup.exe installer\ZenCordInstaller.exe >nul
+copy /y installer\dist\ZenCordSetup.exe installer\QualcordInstaller.exe >nul
 
 echo.
 echo ====================================================

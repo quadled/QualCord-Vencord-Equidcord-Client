@@ -19,7 +19,7 @@ public partial class UninstallView : UserControl
     public void SetInfo(InstallerConfig config, DiscordBranch branch)
     {
         TxtUninstallTitle.Text = $"{config.AppName} aus {branch.Name} entfernen";
-        TxtUninstallSubtitle.Text = $"Möchten Sie Qualcord wirklich aus {branch.Name} ({branch.Version}) entfernen? Die Originaldateien von Discord werden vollständig wiederhergestellt.";
+        TxtUninstallSubtitle.Text = $"Möchten Sie ZenCord wirklich aus {branch.Name} ({branch.Version}) entfernen? Die Originaldateien von Discord werden vollständig wiederhergestellt.";
         TxtUninstallPath.Text = branch.AppDirPath;
     }
 

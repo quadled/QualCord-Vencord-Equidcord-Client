@@ -64,7 +64,7 @@ function VencordPopoutButton() {
                     ref={buttonRef}
                     className="vc-toolbox-btn"
                     onClick={() => setShow(v => !v)}
-                    tooltip={isShown ? null : "Qualcord Toolbox"}
+                    tooltip={isShown ? null : "ZenCord Toolbox"}
                     icon={Icon}
                     selected={isShown}
                 />
@@ -76,7 +76,7 @@ function VencordPopoutButton() {
 migratePluginSettings("QualcordToolbox", "EquicordToolbox");
 export default definePlugin({
     name: "QualcordToolbox",
-    description: "Fügt einen Button neben dem Posteingang in der Kopfzeile hinzu, der Qualcord-Schnellaktionen enthält",
+    description: "Fügt einen Button neben dem Posteingang in der Kopfzeile hinzu, der ZenCord-Schnellaktionen enthält",
     tags: ["Voice", "Accessibility"],
     authors: [Devs.Ven, Devs.AutumnVN],
     dependencies: ["HeaderBarAPI"],

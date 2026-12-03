@@ -15,7 +15,7 @@ permissions:
 
 jobs:
     Build:
-        name: Build Qualcord
+        name: Build ZenCord
         runs-on: ubuntu-latest
 
         steps:

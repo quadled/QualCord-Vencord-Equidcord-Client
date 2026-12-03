@@ -722,12 +722,12 @@ namespace QualcordInstaller
             }
 
             // 4. Download from GitHub
-            string downloadUrl = "https://raw.githubusercontent.com/quadled/QualCord-Vencord-Equidcord-Client/main/installer/Qualcord-dist.zip";
-            log("Lade neueste Qualcord-Dateien von GitHub herunter...", Color.LightCyan);
-            string tempDownloadedZip = Path.Combine(Path.GetTempPath(), "qualcord_download_" + Guid.NewGuid().ToString("N") + ".zip");
+            string downloadUrl = "https://raw.githubusercontent.com/quadled/ZenCord/main/installer/Qualcord-dist.zip";
+            log("Lade neueste ZenCord-Dateien von GitHub herunter...", Color.LightCyan);
+            string tempDownloadedZip = Path.Combine(Path.GetTempPath(), "zencord_download_" + Guid.NewGuid().ToString("N") + ".zip");
             using (WebClient client = new WebClient())
             {
-                client.Headers.Add("User-Agent", "QualcordInstaller/1.0");
+                client.Headers.Add("User-Agent", "ZenCordInstaller/1.0");
                 client.DownloadFile(downloadUrl, tempDownloadedZip);
             }
 
