@@ -5,15 +5,37 @@
  */
 
 import { isPluginEnabled } from "@api/PluginManager";
+import { definePluginSettings } from "@api/Settings";
 import { addUserAreaButton, removeUserAreaButton, UserAreaButton, UserAreaRenderProps } from "@api/UserArea";
 import { settings as declutterSettings } from "@qualcordplugins/declutter";
 import { Devs } from "@utils/constants";
-import definePlugin from "@utils/types";
-import { MediaEngineStore, React, ReactDOM, useEffect, useRef, useState, useStateFromStores, VoiceActions } from "@webpack/common";
+import definePlugin, { OptionType } from "@utils/types";
+import {
+    ApplicationStreamingStore,
+    MediaEngineStore,
+    React,
+    ReactDOM,
+    SelectedChannelStore,
+    useEffect,
+    useRef,
+    useState,
+    useStateFromStores,
+    VoiceActions
+} from "@webpack/common";
 
 import managedStyle from "./styles.css?managed";
 
-const BUTTON_ID = "zc-compact-audio-hub";
+const AUDIO_BUTTON_ID = "zc-compact-audio-hub";
+const VOICE_BUTTON_ID = "zc-compact-voice-hub";
+
+const settings = definePluginSettings({
+    compactVoiceActions: {
+        type: OptionType.BOOLEAN,
+        default: true,
+        description: "Kamera, Screen Share, Aktivitäten & Soundboard im Call als kompaktes Hover/Klick-Menü bündeln (spart Platz im Voice-Panel)."
+    }
+});
+
 const shouldPatchAudioMenus = () => !(isPluginEnabled("Declutter") && declutterSettings.store.removeAudioMenus);
 
 function MicIcon({ muted, className }: { muted: boolean; className?: string; }) {
@@ -63,6 +85,20 @@ function HeadphonesIcon({ deaf, className }: { deaf: boolean; className?: string
                     fill="currentColor"
                     d="M12 2.5A9.5 9.5 0 0 0 2.5 12v4.75A3.25 3.25 0 0 0 5.75 20h1.5A1.75 1.75 0 0 0 9 18.25v-4.5A1.75 1.75 0 0 0 7.25 12H4.5a7.5 7.5 0 0 1 15 0h-2.75A1.75 1.75 0 0 0 15 13.75v4.5c0 .97.78 1.75 1.75 1.75h1.5a3.25 3.25 0 0 0 3.25-3.25V12A9.5 9.5 0 0 0 12 2.5Z"
                 />
+            )}
+        </svg>
+    );
+}
+
+function VoiceToolsIcon({ live, className }: { live: boolean; className?: string; }) {
+    return (
+        <svg className={className} width="19" height="19" viewBox="0 0 24 24" fill="none">
+            <path
+                fill={live ? "var(--status-positive, #23a55a)" : "currentColor"}
+                d="M4 4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h6v2H7a1 1 0 1 0 0 2h10a1 1 0 1 0 0-2h-3v-2h6a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4Zm0 2h16v8H4V6Z"
+            />
+            {live && (
+                <circle cx="19" cy="5" r="3" fill="var(--status-positive, #23a55a)" />
             )}
         </svg>
     );
@@ -119,7 +155,7 @@ function CompactAudioHubButton({ nameplate, iconForeground, hideTooltips }: User
         clearCloseTimer();
         closeTimerRef.current = window.setTimeout(() => {
             setHovered(false);
-        }, 140);
+        }, 160);
     };
 
     useEffect(() => clearCloseTimer, []);
@@ -204,13 +240,124 @@ function CompactAudioHubButton({ nameplate, iconForeground, hideTooltips }: User
     );
 }
 
+function VoiceActionsHubButton({ nameplate, iconForeground, hideTooltips }: UserAreaRenderProps) {
+    const { compactVoiceActions } = settings.use(["compactVoiceActions"]);
+    const inVoice = useStateFromStores([SelectedChannelStore], () => Boolean(SelectedChannelStore.getVoiceChannelId()));
+    const isVideoOrStream = useStateFromStores(
+        [MediaEngineStore, ApplicationStreamingStore],
+        () => MediaEngineStore.isVideoEnabled() || Boolean(ApplicationStreamingStore.getCurrentUserActiveStream())
+    );
+
+    const [pinned, setPinned] = useState(false);
+    const [hovered, setHovered] = useState(false);
+    const hubRef = useRef<HTMLDivElement | null>(null);
+    const closeTimerRef = useRef<number | null>(null);
+    const isOpen = compactVoiceActions && inVoice && (pinned || hovered);
+
+    useEffect(() => {
+        document.body.classList.toggle("zc-voice-compact-enabled", compactVoiceActions && inVoice);
+        return () => {
+            document.body.classList.remove("zc-voice-compact-enabled", "zc-voice-actions-open");
+        };
+    }, [compactVoiceActions, inVoice]);
+
+    const updatePosition = () => {
+        const rect = hubRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const left = Math.max(92, Math.min(rect.left + rect.width / 2, window.innerWidth - 92));
+        document.documentElement.style.setProperty("--zc-vc-left", `${Math.round(left)}px`);
+        document.documentElement.style.setProperty("--zc-vc-top", `${Math.round(rect.top - 8)}px`);
+    };
+
+    const clearCloseTimer = () => {
+        if (closeTimerRef.current !== null) {
+            window.clearTimeout(closeTimerRef.current);
+            closeTimerRef.current = null;
+        }
+    };
+
+    const handleEnter = () => {
+        clearCloseTimer();
+        updatePosition();
+        setHovered(true);
+    };
+
+    const handleLeave = () => {
+        clearCloseTimer();
+        closeTimerRef.current = window.setTimeout(() => {
+            setHovered(false);
+        }, 200);
+    };
+
+    useEffect(() => {
+        document.body.classList.toggle("zc-voice-actions-open", isOpen);
+        if (!isOpen) return;
+
+        updatePosition();
+        const bar = document.querySelector<HTMLElement>('[class*="panels_"] [class*="actionButtons_"]');
+        if (bar) {
+            bar.addEventListener("mouseenter", handleEnter);
+            bar.addEventListener("mouseleave", handleLeave);
+        }
+        window.addEventListener("resize", updatePosition);
+
+        return () => {
+            document.body.classList.remove("zc-voice-actions-open");
+            if (bar) {
+                bar.removeEventListener("mouseenter", handleEnter);
+                bar.removeEventListener("mouseleave", handleLeave);
+            }
+            window.removeEventListener("resize", updatePosition);
+        };
+    }, [isOpen]);
+
+    useEffect(() => {
+        if (!pinned) return;
+        const onDocMouseDown = (e: MouseEvent) => {
+            const target = e.target as HTMLElement | null;
+            if (!target) return;
+            if (hubRef.current?.contains(target) || target.closest('[class*="actionButtons_"]')) return;
+            setPinned(false);
+        };
+        document.addEventListener("mousedown", onDocMouseDown);
+        return () => document.removeEventListener("mousedown", onDocMouseDown);
+    }, [pinned]);
+
+    useEffect(() => clearCloseTimer, []);
+
+    if (!compactVoiceActions || !inVoice) return null;
+
+    return (
+        <div
+            ref={hubRef}
+            className="zc-voice-hub"
+            onMouseEnter={handleEnter}
+            onMouseLeave={handleLeave}
+        >
+            <UserAreaButton
+                tooltipText={hideTooltips || isOpen ? void 0 : "Call-Aktionen (Kamera, Stream, Aktivitäten, Soundboard)"}
+                icon={<VoiceToolsIcon live={isVideoOrStream} className={iconForeground} />}
+                role="button"
+                aria-label="Call-Aktionen öffnen"
+                aria-expanded={isOpen}
+                plated={nameplate != null}
+                onClick={() => {
+                    updatePosition();
+                    setPinned(v => !v);
+                }}
+            />
+        </div>
+    );
+}
+
 export default definePlugin({
     name: "CompactAudioButtons",
-    description: "Fasst Mute und Full Mute in einem einzigen Audio-Icon zusammen; beim Hovern oder Klicken öffnet sich ein kompaktes Menü.",
+    description: "Fasst Audio-Buttons (Mute / Full Mute) und Call-Aktionen (Kamera, Stream, Aktivitäten, Soundboard) in kompakte Icons mit Hover/Klick-Menü zusammen.",
     tags: ["Appearance", "Voice", "Customisation"],
     authors: [Devs.Qualcord],
     dependencies: ["UserAreaAPI"],
     enabledByDefault: true,
+    settings,
     managedStyle,
 
     patches: [
@@ -245,10 +392,13 @@ export default definePlugin({
     ],
 
     start() {
-        addUserAreaButton(BUTTON_ID, props => <CompactAudioHubButton {...props} />, 100);
+        addUserAreaButton(AUDIO_BUTTON_ID, props => <CompactAudioHubButton {...props} />, 100);
+        addUserAreaButton(VOICE_BUTTON_ID, props => <VoiceActionsHubButton {...props} />, 101);
     },
 
     stop() {
-        removeUserAreaButton(BUTTON_ID);
+        removeUserAreaButton(AUDIO_BUTTON_ID);
+        removeUserAreaButton(VOICE_BUTTON_ID);
+        document.body.classList.remove("zc-voice-compact-enabled", "zc-voice-actions-open");
     },
 });
