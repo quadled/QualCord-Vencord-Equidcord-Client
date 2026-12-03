@@ -21,10 +21,12 @@ export interface PlaybackOptions {
     monitorVolume: number;  // 0..100 (%)
     allowOverlap: boolean;
     blob?: Blob;
+    senderId?: string;
 }
 
 interface ActiveTrack {
     id: string;
+    senderId?: string;
     stop: () => void;
 }
 
@@ -170,7 +172,11 @@ function playToMicMixChannels(buffer: AudioBuffer, micVolumePct: number): Array<
 
 export async function playSound(sound: SoundEntry, opts: PlaybackOptions): Promise<void> {
     if (!opts.allowOverlap) {
-        stopAllSounds();
+        if (opts.senderId) {
+            stopSoundsBySender(opts.senderId);
+        } else {
+            stopSoundsBySender(undefined);
+        }
     }
 
     const buffer = await decodeSound(sound, opts.blob);
@@ -201,11 +207,12 @@ export async function playSound(sound: SoundEntry, opts: PlaybackOptions): Promi
         nodesToClean.push(monGain);
     }
 
-    const extraStoppers = playToMicMixChannels(buffer, opts.micVolume);
+    const extraStoppers = opts.senderId ? [] : playToMicMixChannels(buffer, opts.micVolume);
 
     let finished = false;
     const track: ActiveTrack = {
         id: sound.id,
+        senderId: opts.senderId,
         stop: () => {
             if (finished) return;
             finished = true;
@@ -226,6 +233,12 @@ export async function playSound(sound: SoundEntry, opts: PlaybackOptions): Promi
 export function stopSound(id: string): void {
     for (const track of [...activeTracks]) {
         if (track.id === id) track.stop();
+    }
+}
+
+export function stopSoundsBySender(senderId: string | undefined): void {
+    for (const track of [...activeTracks]) {
+        if (track.senderId === senderId) track.stop();
     }
 }
 

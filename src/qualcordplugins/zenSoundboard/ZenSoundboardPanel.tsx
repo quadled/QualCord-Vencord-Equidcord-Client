@@ -20,6 +20,7 @@ import {
 } from "./audioEngine";
 import { settings } from "./settings";
 import { getCustomSounds, getFavorites, setCustomSounds, setFavorites } from "./store";
+import { broadcastSoundPlay, broadcastSoundStop, getSyncStatus, subscribeSyncStatus, type SyncStatusSnapshot } from "./syncService";
 import type { AudioOutputDevice, SoundEntry, StoredCustomSound } from "./types";
 
 const Native = VencordNative?.pluginHelpers?.ZenSoundboard as PluginNative<typeof import("./native")> | undefined;
@@ -50,6 +51,8 @@ function loadSavedPos(): { left: number; top: number; } | null {
 
 export function ZenSoundboardPanel({ onClose }: { onClose: () => void; }) {
     const cfg = settings.use([
+        "zenCordSync",
+        "remoteVolume",
         "sinkId",
         "micVolume",
         "monitorEnabled",
@@ -63,6 +66,7 @@ export function ZenSoundboardPanel({ onClose }: { onClose: () => void; }) {
     const [showRouting, setShowRouting] = useState(true);
     const [devices, setDevices] = useState<AudioOutputDevice[]>([]);
     const [playingIds, setPlayingIds] = useState<Set<string>>(() => getPlayingSoundIds());
+    const [syncStatus, setSyncStatus] = useState<SyncStatusSnapshot>(() => getSyncStatus());
 
     const [miItems, setMiItems] = useState<SoundEntry[]>([]);
     const [miPage, setMiPage] = useState(1);
@@ -87,6 +91,7 @@ export function ZenSoundboardPanel({ onClose }: { onClose: () => void; }) {
     };
 
     useEffect(() => subscribePlayback(() => setPlayingIds(getPlayingSoundIds())), []);
+    useEffect(() => subscribeSyncStatus(() => setSyncStatus(getSyncStatus())), []);
 
     useEffect(() => {
         refreshDevices().catch(() => { });
@@ -221,6 +226,7 @@ export function ZenSoundboardPanel({ onClose }: { onClose: () => void; }) {
     const handlePlay = async (entry: SoundEntry) => {
         if (playingIds.has(entry.id)) {
             stopSound(entry.id);
+            void broadcastSoundStop();
             return;
         }
         try {
@@ -236,6 +242,8 @@ export function ZenSoundboardPanel({ onClose }: { onClose: () => void; }) {
                 allowOverlap: cfg.allowOverlap,
                 blob: customBlob
             });
+
+            void broadcastSoundPlay(entry, customBlob);
         } catch (e: any) {
             showToast({ text: `Abspielen fehlgeschlagen: ${e?.message ?? e}`, variant: "critical" });
         }
@@ -348,18 +356,27 @@ export function ZenSoundboardPanel({ onClose }: { onClose: () => void; }) {
                     <div className="zsb-title-col">
                         <div className="zsb-title-row">
                             <span>ZenSoundboard</span>
-                            <span className={`zsb-badge${activeCable ? " cable" : ""}`}>
-                                {activeCable ? "Kabel aktiv" : "Lokal / WebRTC"}
+                            <span className={`zsb-badge${syncStatus.state === "connected" || activeCable ? " cable" : ""}`}>
+                                {syncStatus.state === "connected"
+                                    ? "ZenCord-Sync live"
+                                    : activeCable
+                                        ? "Kabel aktiv"
+                                        : syncStatus.state === "missing_endpoint"
+                                            ? "Server-Update nötig"
+                                            : "Bereit"}
                             </span>
                         </div>
-                        <span className="zsb-subtitle">MyInstants &amp; Discord Soundboard</span>
+                        <span className="zsb-subtitle">ZenCord Call-Soundboard · MyInstants &amp; eigene Sounds</span>
                     </div>
                 </div>
                 <div className="zsb-controls">
                     <button
                         type="button"
                         className="zsb-icon-btn stop"
-                        onClick={stopAllSounds}
+                        onClick={() => {
+                            stopAllSounds();
+                            void broadcastSoundStop();
+                        }}
                         title="Alle laufenden Sounds stoppen"
                     >
                         ■ Stopp
@@ -413,22 +430,23 @@ export function ZenSoundboardPanel({ onClose }: { onClose: () => void; }) {
                         <div className="zsb-sliders">
                             <div className="zsb-slider-box">
                                 <div className="zsb-slider-head">
-                                    <span>Kabel / Mic-Pegel</span>
-                                    <span>{cfg.micVolume}%</span>
+                                    <span>ZenCord-User Lautstärke</span>
+                                    <span>{cfg.remoteVolume}%</span>
                                 </div>
                                 <input
                                     type="range"
                                     min={0}
-                                    max={200}
+                                    max={100}
                                     step={5}
                                     className="zsb-range"
-                                    value={cfg.micVolume}
-                                    onChange={e => { settings.store.micVolume = Number(e.target.value); }}
+                                    disabled={!cfg.zenCordSync}
+                                    value={cfg.remoteVolume}
+                                    onChange={e => { settings.store.remoteVolume = Number(e.target.value); }}
                                 />
                             </div>
                             <div className="zsb-slider-box">
                                 <div className="zsb-slider-head">
-                                    <span>Mithören</span>
+                                    <span>Selbst mithören</span>
                                     <span>{cfg.monitorEnabled ? `${cfg.monitorVolume}%` : "Aus"}</span>
                                 </div>
                                 <input
@@ -448,6 +466,14 @@ export function ZenSoundboardPanel({ onClose }: { onClose: () => void; }) {
                             <label className="zsb-check-label">
                                 <input
                                     type="checkbox"
+                                    checked={cfg.zenCordSync}
+                                    onChange={e => { settings.store.zenCordSync = e.target.checked; }}
+                                />
+                                ZenCord Call-Sync
+                            </label>
+                            <label className="zsb-check-label">
+                                <input
+                                    type="checkbox"
                                     checked={cfg.monitorEnabled}
                                     onChange={e => { settings.store.monitorEnabled = e.target.checked; }}
                                 />
@@ -459,21 +485,18 @@ export function ZenSoundboardPanel({ onClose }: { onClose: () => void; }) {
                                     checked={cfg.allowOverlap}
                                     onChange={e => { settings.store.allowOverlap = e.target.checked; }}
                                 />
-                                Überlappen erlauben
-                            </label>
-                            <label className="zsb-check-label">
-                                <input
-                                    type="checkbox"
-                                    checked={cfg.webrtcMixer}
-                                    onChange={e => { settings.store.webrtcMixer = e.target.checked; }}
-                                />
-                                WebRTC-Mic-Mixer
+                                Überlappen
                             </label>
                         </div>
 
-                        {!activeCable && (
+                        {syncStatus.state === "missing_endpoint" && (
                             <div className="zsb-hint">
-                                Hinweis: Für echtes Abspielen über dein Mikrofon in der Discord Desktop-App wähle oben ein virtuelles Audio-Kabel (z. B. <strong>CABLE Input / VoiceMeeter</strong>) aus.
+                                Bitte noch <strong>webspace/api/soundboard.php</strong> und <strong>.htaccess</strong> auf deinen Server (<strong>qualcord.quadled.de/flame</strong>) hochladen, damit ZenCord-User im Call alle Sounds live hören.
+                            </div>
+                        )}
+                        {syncStatus.state === "connected" && syncStatus.lastRemote && (Date.now() - syncStatus.lastRemote.ts) < 8000 && (
+                            <div className="zsb-hint" style={{ background: "rgba(87, 242, 135, 0.12)", borderColor: "rgba(87, 242, 135, 0.35)", color: "#a7f3d0" }}>
+                                🔊 <strong>{syncStatus.lastRemote.senderName}</strong> spielt gerade: <strong>{syncStatus.lastRemote.soundName}</strong>
                             </div>
                         )}
                     </div>

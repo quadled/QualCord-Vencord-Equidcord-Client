@@ -99,3 +99,35 @@ export async function fetchAudioBytes(
         };
     }
 }
+
+export async function syncSoundboard(
+    _: IpcMainInvokeEvent,
+    url: string,
+    method: "GET" | "POST",
+    body?: string
+): Promise<{ ok: boolean; status: number; data: any; }> {
+    try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+            throw new Error(`Unsupported Soundboard sync URL protocol: ${parsed.protocol}`);
+        }
+
+        const res = await fetch(url, {
+            method,
+            headers: body
+                ? { "Content-Type": "application/json", "User-Agent": "ZenCord-Soundboard/1.0" }
+                : { "User-Agent": "ZenCord-Soundboard/1.0" },
+            body,
+            signal: AbortSignal.timeout(8000)
+        });
+
+        const text = await res.text();
+        try {
+            return { ok: res.ok, status: res.status, data: JSON.parse(text) };
+        } catch {
+            return { ok: res.ok, status: res.status, data: null };
+        }
+    } catch {
+        return { ok: false, status: 0, data: null };
+    }
+}

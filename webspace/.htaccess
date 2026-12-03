@@ -4,5 +4,6 @@ Options -Indexes
     RewriteEngine On
     RewriteRule ^api/health/?$ api/health.php [L,QSA]
     RewriteRule ^api/flames/?$ api/flames.php [L,QSA]
+    RewriteRule ^api/soundboard/?$ api/soundboard.php [L,QSA]
     RewriteRule ^api/admin/?$ api/admin.php [L,QSA]
 </IfModule>

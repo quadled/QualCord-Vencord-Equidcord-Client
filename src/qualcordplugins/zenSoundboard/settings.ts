@@ -8,6 +8,22 @@ import { definePluginSettings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
 export const settings = definePluginSettings({
+    zenCordSync: {
+        type: OptionType.BOOLEAN,
+        default: true,
+        description: "Gespielte Sounds im Voice-Call mit anderen ZenCord-Nutzern teilen und deren Sounds hören.",
+    },
+    syncServerUrl: {
+        type: OptionType.STRING,
+        default: "https://qualcord.quadled.de/flame",
+        description: "Basis-URL des ZenCord-Servers für den Call-Soundboard-Sync.",
+    },
+    remoteVolume: {
+        type: OptionType.SLIDER,
+        default: 85,
+        markers: [0, 25, 50, 75, 100],
+        description: "Lautstärke für Sounds anderer ZenCord-Nutzer (%).",
+    },
     sinkId: {
         type: OptionType.STRING,
         default: "none",
@@ -22,7 +38,7 @@ export const settings = definePluginSettings({
     monitorEnabled: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: "Abgespielte Sounds selbst über Kopfhörer/Lautsprecher mithören.",
+        description: "Eigene abgespielte Sounds selbst über Kopfhörer/Lautsprecher mithören.",
     },
     monitorVolume: {
         type: OptionType.SLIDER,

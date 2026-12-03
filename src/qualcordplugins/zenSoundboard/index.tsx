@@ -14,6 +14,7 @@ import type { ComponentType, SVGProps } from "react";
 import { destroyAudioEngine, installWebRtcMicMixer } from "./audioEngine";
 import { settings } from "./settings";
 import managedStyle from "./styles.css?managed";
+import { startSyncService, stopSyncService } from "./syncService";
 import { ZenSoundboardPanel } from "./ZenSoundboardPanel";
 
 const ROOT_ID = "zencord-soundboard-root";
@@ -105,12 +106,14 @@ export default definePlugin({
 
     start() {
         mountRoot();
+        startSyncService();
         if (settings.store.webrtcMixer) {
             installWebRtcMicMixer();
         }
     },
 
     stop() {
+        stopSyncService();
         destroyAudioEngine();
         unmountRoot?.();
         unmountRoot = null;
