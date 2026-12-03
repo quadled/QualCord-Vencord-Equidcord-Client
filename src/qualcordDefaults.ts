@@ -30,6 +30,7 @@ export const SYSTEM_DEFAULT_PLUGIN_IDS: string[] = [
     "ValidUser",
     "ChatFlames",
     "DMCallTimer",
+    "CompactAudioButtons",
 ];
 
 /**
