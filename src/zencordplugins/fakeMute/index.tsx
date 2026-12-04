@@ -231,22 +231,37 @@ export default definePlugin({
 
     patches: [
         {
-            find: "self_deaf:",
-            replacement: {
-                match: /(this|\i)\.send\(4,\{([^}]*self_mute:[^}]*self_deaf:[^}]*)\}\)/,
-                replace: "$1.send(4,$self.patchVoicePayload($1,{$2}))"
-            }
+            find: "_doIdentify(){",
+            replacement: [
+                {
+                    match: /(_doIdentify\(\)\{)/,
+                    replace: "$1$self.captureSocket(this);"
+                },
+                {
+                    match: /(voiceStateUpdate\([^)]*\)\{)/,
+                    replace: "$1$self.captureSocket(this);",
+                    noWarn: true
+                },
+                {
+                    match: /\{([^{}]*self_deaf:[^{}]*)\}/,
+                    replace: "$self.patchVoicePayload({$1})"
+                }
+            ]
         }
     ],
 
-    patchVoicePayload(socket: any, payload: VoiceStatePayload): VoiceStatePayload {
+    captureSocket(socket: any) {
         if (socket && typeof socket.send === "function") {
             lastSocket = socket;
         }
-        if (payload && typeof payload === "object") {
+    },
+
+    patchVoicePayload(payload: VoiceStatePayload): VoiceStatePayload {
+        if (payload && typeof payload === "object" && "self_mute" in payload) {
             lastPayload = { ...payload };
+            return buildEffectivePayload(payload);
         }
-        return buildEffectivePayload(payload);
+        return payload;
     },
 
     headerBarButton: {
