@@ -409,7 +409,7 @@ function ZenCordTitleBarBadge() {
     const [hovered, setHovered] = useState(false);
 
     return (
-        <Tooltip text={`ZenCord 2 (v${QUALCORD_VERSION}) · Klicken für Update-Log`} position="bottom">
+        <Tooltip text={`ZenCord (v${QUALCORD_VERSION}) · Klicken für Update-Log`} position="bottom">
             {tooltipProps => (
                 <button
                     {...tooltipProps}
@@ -439,7 +439,7 @@ function ZenCordTitleBarBadge() {
                     } as React.CSSProperties}
                 >
                     <QualcordLogoIcon width={14} height={14} />
-                    <span>ZenCord 2</span>
+                    <span>ZenCord</span>
                     <span
                         style={{
                             padding: "2px 6px",

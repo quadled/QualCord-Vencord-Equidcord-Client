@@ -179,7 +179,7 @@ function QualcordSettings() {
                         />
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                             <span style={{ fontSize: "24px", fontWeight: "900", color: "#ffffff", letterSpacing: "-0.5px" }}>
-                                ZenCord 2
+                                ZenCord
                             </span>
                             <span className="qualcord-badge">v{QUALCORD_VERSION}</span>
                         </div>

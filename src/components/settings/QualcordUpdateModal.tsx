@@ -39,10 +39,10 @@ const HIGHLIGHTS: HighlightItem[] = [
     {
         id: "zencord-v2",
         icon: "◈",
-        title: "ZenCord 2 Rebrand & Grau-Weiß Design",
+        title: "ZenCord Rebrand & Grau-Weiß Design",
         badge: { text: "v2.0.0", bg: "#ffffff", color: "#09090b" },
         accent: "#ffffff",
-        description: () => "Komplettes Rebranding zu ZenCord 2 inklusive neuem Logo, aufgeräumter GitHub-Historie, neuem Grau-Weiß-Design in Einstellungen & Update-Log sowie dem ZenCord 2-Badge in der oberen Titelleiste."
+        description: () => "Komplettes Rebranding zu ZenCord inklusive neuem Logo, aufgeräumter GitHub-Historie, neuem Grau-Weiß-Design in Einstellungen & Update-Log sowie dem ZenCord-Badge in der oberen Titelleiste."
     },
     {
         id: "questify",
@@ -191,7 +191,7 @@ function QualcordUpdateModal(props: any) {
                     />
                     <div style={{ minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: "16px", color: "#ffffff", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                            <span>ZenCord 2 Update-Log</span>
+                            <span>ZenCord Update-Log</span>
                             <span
                                 style={{
                                     background: "#ffffff",
