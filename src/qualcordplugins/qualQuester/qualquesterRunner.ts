@@ -508,16 +508,16 @@ export function launchQualquester() {
                         overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
                     }
 
-                    #qualquester-picker-form, #orion-picker-form {
+                    #questify-picker-form, #qualquester-picker-form, #orion-picker-form {
                         display: flex; flex-direction: column; min-height: 0; flex: 1; gap: 10px;
                     }
 
-                    #qualquester-ui ::-webkit-scrollbar, #orion-ui ::-webkit-scrollbar { width: 5px; height: 5px; }
-                    #qualquester-ui ::-webkit-scrollbar-track, #orion-ui ::-webkit-scrollbar-track { background: transparent; }
-                    #qualquester-ui ::-webkit-scrollbar-thumb, #orion-ui ::-webkit-scrollbar-thumb {
+                    #questify-ui ::-webkit-scrollbar, #qualquester-ui ::-webkit-scrollbar, #orion-ui ::-webkit-scrollbar { width: 5px; height: 5px; }
+                    #questify-ui ::-webkit-scrollbar-track, #qualquester-ui ::-webkit-scrollbar-track, #orion-ui ::-webkit-scrollbar-track { background: transparent; }
+                    #questify-ui ::-webkit-scrollbar-thumb, #qualquester-ui ::-webkit-scrollbar-thumb, #orion-ui ::-webkit-scrollbar-thumb {
                         background: rgba(255, 255, 255, 0.14); border-radius: 999px;
                     }
-                    #qualquester-ui ::-webkit-scrollbar-thumb:hover, #orion-ui ::-webkit-scrollbar-thumb:hover {
+                    #questify-ui ::-webkit-scrollbar-thumb:hover, #qualquester-ui ::-webkit-scrollbar-thumb:hover, #orion-ui ::-webkit-scrollbar-thumb:hover {
                         background: rgba(255, 255, 255, 0.28);
                     }
 
@@ -812,12 +812,12 @@ export function launchQualquester() {
                         font-size: 10px; font-weight: 700; cursor: pointer; padding: 2px 6px; border-radius: 4px;
                     }
                     .qq-log-clear:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
-                    #qualquester-logs, #orion-logs {
+                    #questify-logs, #qualquester-logs, #orion-logs {
                         padding: 6px 14px 10px;
                         font-family: 'Cascadia Code', 'Consolas', 'Monaco', monospace;
                         font-size: 11px; height: 104px; overflow-y: auto; scroll-behavior: smooth;
                     }
-                    #qualquester-logs.collapsed { display: none; }
+                    #questify-logs.collapsed, #qualquester-logs.collapsed { display: none; }
                     .log-item { margin-bottom: 4px; display: flex; gap: 7px; line-height: 1.38; align-items: flex-start; }
                     .log-ts { opacity: 0.42; min-width: 52px; font-size: 10px; flex-shrink: 0; }
                     .c-info { color: #e4e4e7; } .c-success { color: #57f287; } .c-err { color: #ff7376; } .c-warn { color: #fee75c; } .c-debug { color: #949ba4; }
