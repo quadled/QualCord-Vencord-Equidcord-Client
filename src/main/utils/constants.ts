@@ -17,32 +17,52 @@
 */
 
 import { app } from "electron";
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 
 const suffix = IS_DEV ? "dev" : "";
+
+const defaultZenCordDir = process.env.DISCORD_USER_DATA_DIR
+    ? join(process.env.DISCORD_USER_DATA_DIR, "..", "ZenCordData", suffix)
+    : join(app.getPath("userData"), "..", "ZenCord", suffix);
 
 const defaultQualcordDir = process.env.DISCORD_USER_DATA_DIR
     ? join(process.env.DISCORD_USER_DATA_DIR, "..", "QualcordData", suffix)
     : join(app.getPath("userData"), "..", "Qualcord", suffix);
 
-const defaultQualcordDirLower = process.env.DISCORD_USER_DATA_DIR
-    ? join(process.env.DISCORD_USER_DATA_DIR, "..", "qualcordData", suffix)
-    : join(app.getPath("userData"), "..", "qualcord", suffix);
-
 const legacyEquicordDir = process.env.DISCORD_USER_DATA_DIR
     ? join(process.env.DISCORD_USER_DATA_DIR, "..", "EquicordData", suffix)
     : join(app.getPath("userData"), "..", "Equicord", suffix);
 
-export const DATA_DIR = process.env.QUALCORD_USER_DATA_DIR ?? process.env.EQUICORD_USER_DATA_DIR ?? (
-    existsSync(defaultQualcordDir)
+function migrateLegacyDataDir() {
+    const zenSettings = join(defaultZenCordDir, "settings");
+    if (existsSync(zenSettings)) return;
+
+    const legacySource = existsSync(join(defaultQualcordDir, "settings"))
         ? defaultQualcordDir
-        : existsSync(defaultQualcordDirLower)
-            ? defaultQualcordDirLower
-            : !existsSync(legacyEquicordDir)
-                ? defaultQualcordDir
-                : legacyEquicordDir
-);
+        : existsSync(join(legacyEquicordDir, "settings"))
+            ? legacyEquicordDir
+            : null;
+
+    if (!legacySource) return;
+
+    try {
+        mkdirSync(defaultZenCordDir, { recursive: true });
+        for (const sub of ["settings", "themes", "MessageLoggerData", "dev"]) {
+            const src = join(legacySource, sub);
+            const dest = join(defaultZenCordDir, sub);
+            if (existsSync(src) && !existsSync(dest)) {
+                cpSync(src, dest, { recursive: true });
+            }
+        }
+    } catch (err) {
+        console.error("[ZenCord] Failed to migrate legacy data dir:", err);
+    }
+}
+
+migrateLegacyDataDir();
+
+export const DATA_DIR = process.env.ZENCORD_USER_DATA_DIR ?? process.env.QUALCORD_USER_DATA_DIR ?? process.env.EQUICORD_USER_DATA_DIR ?? defaultZenCordDir;
 
 export const SETTINGS_DIR = join(DATA_DIR, "settings");
 export const THEMES_DIR = join(DATA_DIR, "themes");
@@ -84,7 +104,7 @@ if (IS_DEV) {
                 app.relaunch();
                 app.exit(0);
             } catch (err) {
-                console.error("[Qualcord] Failed to copy prod data:", err);
+                console.error("[ZenCord] Failed to copy prod data:", err);
             }
         }, 5000);
     }

@@ -17,7 +17,7 @@
 */
 
 import { definePluginSettings, migratePluginSetting, Settings } from "@api/Settings";
-import { containsBlockedKeywords } from "@qualcordplugins/blockKeywords";
+import { containsBlockedKeywords } from "@zencordplugins/blockKeywords";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";

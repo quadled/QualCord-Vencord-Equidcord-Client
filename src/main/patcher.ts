@@ -149,11 +149,11 @@ if (!IS_VANILLA) {
         s.set("DANGEROUS_ENABLE_DEVTOOLS_ONLY_ENABLE_IF_YOU_KNOW_WHAT_YOURE_DOING", true);
     });
 
-    process.env.DATA_DIR = join(app.getPath("userData"), "..", "Qualcord");
+    process.env.DATA_DIR = join(app.getPath("userData"), "..", "ZenCord");
     if (settings.plugins?.NoTrack?.disableStackDumping !== false) process.env.ELECTRON_ENABLE_STACK_DUMPING = "true";
 } else {
-    console.log("[Qualcord] Running in vanilla mode. Not loading Qualcord");
+    console.log("[ZenCord] Running in vanilla mode. Not loading ZenCord");
 }
 
-console.log("[Qualcord] Loading original Discord app.asar");
+console.log("[ZenCord] Loading original Discord app.asar");
 require(require.main!.filename);

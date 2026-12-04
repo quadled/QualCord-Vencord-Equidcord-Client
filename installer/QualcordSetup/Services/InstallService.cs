@@ -283,11 +283,11 @@ public class InstallService
                 await EnsureGitInstalledAsync(progress, ct);
             }
 
-            // 3. Extract Qualcord Files
-            string qualcordDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Qualcord", "dist");
+            // 3. Extract ZenCord Files
+            string zenCordDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZenCord", "dist");
             progress.Report((40, "Entpacke ZenCord Client..."));
-            log($"Kopiere Dateien nach: {qualcordDir}");
-            ExtractQualcordPayload(qualcordDir, progress);
+            log($"Kopiere Dateien nach: {zenCordDir}");
+            ExtractQualcordPayload(zenCordDir, progress);
 
             // 4. Patch Discord app.asar
             progress.Report((70, "Patche Discord Injection..."));
@@ -320,7 +320,7 @@ public class InstallService
             string pkgJsonPath = Path.Combine(appAsarFile, "package.json");
             File.WriteAllText(pkgJsonPath, "{\"name\":\"discord\",\"main\":\"index.js\"}");
 
-            string patcherJsPath = Path.Combine(qualcordDir, "patcher.js").Replace("\\", "\\\\");
+            string patcherJsPath = Path.Combine(zenCordDir, "patcher.js").Replace("\\", "\\\\");
             string indexJsContent =
                 "const fs = require(\"fs\");\n" +
                 "const path = require(\"path\");\n\n" +
@@ -329,7 +329,7 @@ public class InstallService
                 "    try {\n" +
                 "        require(patcher);\n" +
                 "    } catch (err) {\n" +
-                "        console.error(\"[Qualcord] Fehler beim Laden des Patchers, starte originales Discord:\", err);\n" +
+                "        console.error(\"[ZenCord] Fehler beim Laden des Patchers, starte originales Discord:\", err);\n" +
                 "        const originalAsar = path.join(__dirname, \"..\", \"_app.asar\");\n" +
                 "        if (fs.existsSync(originalAsar)) {\n" +
                 "            require(originalAsar);\n" +
@@ -338,12 +338,12 @@ public class InstallService
                 "        }\n" +
                 "    }\n" +
                 "} else {\n" +
-                "    console.warn(\"[Qualcord] Patcher nicht gefunden unter \" + patcher + \", starte originales Discord.\");\n" +
+                "    console.warn(\"[ZenCord] Patcher nicht gefunden unter \" + patcher + \", starte originales Discord.\");\n" +
                 "    const originalAsar = path.join(__dirname, \"..\", \"_app.asar\");\n" +
                 "    if (fs.existsSync(originalAsar)) {\n" +
                 "        require(originalAsar);\n" +
                 "    } else {\n" +
-                "        throw new Error(\"[Qualcord] Weder patcher.js noch original _app.asar gefunden!\");\n" +
+                "        throw new Error(\"[ZenCord] Weder patcher.js noch original _app.asar gefunden!\");\n" +
                 "    }\n" +
                 "}\n";
             string indexJsPath = Path.Combine(appAsarFile, "index.js");

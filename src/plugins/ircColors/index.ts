@@ -18,7 +18,7 @@
 
 import { definePluginSettings, Settings } from "@api/Settings";
 import { hash as h64 } from "@intrnl/xxhash64";
-import { getCustomColorString } from "@qualcordplugins/customUserColors";
+import { getCustomColorString } from "@zencordplugins/customUserColors";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType } from "@utils/types";
 import { useMemo, UserStore } from "@webpack/common";

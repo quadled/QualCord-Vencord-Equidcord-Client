@@ -59,11 +59,14 @@
             "@webpack/types": [
                 "./src/webpack/types"
             ],
+            "@zencordplugins/*": [
+                "./src/zencordplugins/*"
+            ],
             "@qualcordplugins/*": [
-                "./src/qualcordplugins/*"
+                "./src/zencordplugins/*"
             ],
             "@equicordplugins/*": [
-                "./src/qualcordplugins/*",
+                "./src/zencordplugins/*",
                 "./src/equicordplugins/*"
             ]
         },
