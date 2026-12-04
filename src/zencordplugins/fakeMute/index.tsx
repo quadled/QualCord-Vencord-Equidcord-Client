@@ -8,34 +8,36 @@ import { HeaderBarButton } from "@api/HeaderBar";
 import { Devs } from "@utils/constants";
 import { Logger } from "@utils/Logger";
 import definePlugin from "@utils/types";
-import { findAll } from "@webpack";
 import {
     ContextMenuApi,
     Menu,
     React,
+    SelectedChannelStore,
     showToast,
     useEffect,
     useState,
-    UserStore,
-    VoiceActions,
-    VoiceStateStore
+    VoiceActions
 } from "@webpack/common";
 import type { ComponentType, MouseEvent, SVGProps } from "react";
 
 type FakeMuteMode = "off" | "mute" | "deaf";
+
+interface VoiceStatePayload {
+    guild_id?: string | null;
+    channel_id?: string | null;
+    self_mute: boolean;
+    self_deaf: boolean;
+    self_video?: boolean;
+    [key: string]: any;
+}
 
 const logger = new Logger("FakeMute", "#e4e4e7");
 
 let currentMode: FakeMuteMode = "off";
 const listeners = new Set<(mode: FakeMuteMode) => void>();
 
-let rtcConnectionClass: any | undefined;
-let lastRtcConnectionInstance: any | undefined;
-let originalRtcConnect: ((...args: any[]) => any) | undefined;
-let originalRtcSetState: ((...args: any[]) => any) | undefined;
-let restoreTimer: ReturnType<typeof setInterval> | undefined;
-let restoreBurstTimers: number[] = [];
-let syncInFlight = false;
+let lastSocket: { send: (op: number, data: any) => void; } | null = null;
+let lastPayload: VoiceStatePayload | null = null;
 
 function notifyListeners() {
     for (const listener of listeners) {
@@ -54,211 +56,51 @@ function getModeLabel(mode: FakeMuteMode): string {
     }
 }
 
-function currentRemoteState() {
-    const userId = UserStore.getCurrentUser?.()?.id;
-    const state = userId ? VoiceStateStore.getVoiceStateForUser?.(userId) : undefined;
-    return {
-        selfMute: Boolean(state?.selfMute),
-        selfDeaf: Boolean(state?.selfDeaf),
-        channelId: state?.channelId as string | undefined
-    };
+function buildEffectivePayload(payload: VoiceStatePayload): VoiceStatePayload {
+    if (currentMode === "mute") {
+        return {
+            ...payload,
+            self_mute: true,
+            self_deaf: false
+        };
+    }
+    if (currentMode === "deaf") {
+        return {
+            ...payload,
+            self_mute: true,
+            self_deaf: true
+        };
+    }
+    return payload;
 }
 
-function getRtcConnectionClass() {
-    if (rtcConnectionClass) return rtcConnectionClass;
+async function syncGatewayVoiceState() {
+    const channelId = SelectedChannelStore.getVoiceChannelId?.();
+    if (!channelId) return;
 
-    const [mod] = findAll((m: any) => {
+    if (lastSocket && lastPayload) {
         try {
-            const candidate = typeof m === "function"
-                ? m
-                : typeof m?.A === "function"
-                    ? m.A
-                    : undefined;
-            if (!candidate?.prototype) return false;
-
-            const src = Function.prototype.toString.call(candidate);
-            return src.includes("RTCConnection._handleConnect")
-                && src.includes("_handleDisconnect")
-                && src.includes("selectProtocol")
-                && typeof candidate.prototype.setState === "function";
-        } catch {
-            return false;
+            lastSocket.send(4, buildEffectivePayload(lastPayload));
+            return;
+        } catch (err) {
+            logger.warn("Direktes Gateway-Update fehlgeschlagen:", err);
         }
-    });
-
-    rtcConnectionClass = typeof mod === "function" ? mod : mod?.A;
-    return rtcConnectionClass;
-}
-
-function installRtcTracker() {
-    const cls = getRtcConnectionClass();
-    const proto = cls?.prototype;
-    if (!proto) return;
-
-    if (!originalRtcConnect && typeof proto.connect === "function") {
-        originalRtcConnect = proto.connect;
-        proto.connect = function (...args: any[]) {
-            lastRtcConnectionInstance = this;
-            return originalRtcConnect!.apply(this, args);
-        };
     }
 
-    if (!originalRtcSetState && typeof proto.setState === "function") {
-        originalRtcSetState = proto.setState;
-        proto.setState = function (...args: any[]) {
-            lastRtcConnectionInstance = this;
-            return originalRtcSetState!.apply(this, args);
-        };
-    }
-}
-
-function uninstallRtcTracker() {
-    const cls = getRtcConnectionClass();
-    const proto = cls?.prototype;
-    if (proto && originalRtcConnect) proto.connect = originalRtcConnect;
-    if (proto && originalRtcSetState) proto.setState = originalRtcSetState;
-    originalRtcConnect = undefined;
-    originalRtcSetState = undefined;
-}
-
-function getMediaConnection() {
-    return lastRtcConnectionInstance?._connection;
-}
-
-function callFirstAvailable(connection: any, candidates: string[], value: boolean, invertFor?: string) {
-    let ok = false;
-    for (const name of candidates) {
-        if (typeof connection?.[name] !== "function") continue;
-        try {
-            connection[name](name === invertFor ? !value : value);
-            ok = true;
-        } catch { }
-    }
-    return ok;
-}
-
-function forceLocalMedia(options: { muted?: boolean; deafened?: boolean; }) {
-    const connection = getMediaConnection();
-    if (!connection) return false;
-
-    let ok = false;
-    if (options.muted != null) {
-        ok = callFirstAvailable(connection, [
-            "setSelfMute",
-            "setMute",
-            "setLocalMute",
-            "setInputMuted",
-            "setMicrophoneMute",
-            "setAudioEnabled"
-        ], Boolean(options.muted), "setAudioEnabled") || ok;
-    }
-
-    if (options.deafened != null) {
-        ok = callFirstAvailable(connection, [
-            "setSelfDeaf",
-            "setDeaf",
-            "setOutputMuted",
-            "setAudioOutputMuted",
-            "setSpeakerMute"
-        ], Boolean(options.deafened)) || ok;
-    }
-
-    return ok;
-}
-
-function clearRestoreBurst() {
-    for (const timer of restoreBurstTimers) window.clearTimeout(timer);
-    restoreBurstTimers = [];
-}
-
-function scheduleRestoreBurst() {
-    clearRestoreBurst();
-    if (currentMode === "off") return;
-
-    const delays = [0, 120, 320, 650, 1200, 2200, 3500];
-    for (const wait of delays) {
-        const timer = window.setTimeout(() => {
-            if (currentMode === "off") return;
-            forceLocalMedia({
-                muted: false,
-                deafened: currentMode === "deaf" ? false : undefined
-            });
-        }, wait);
-        restoreBurstTimers.push(timer);
-    }
-}
-
-function selfCheckLocalMedia() {
-    if (currentMode === "off") return;
-    const remote = currentRemoteState();
-    if (!remote.channelId) return;
-
-    const connection = getMediaConnection();
-    if (!connection) return;
-
-    let selfMute: unknown;
-    let selfDeaf: unknown;
-    try { selfMute = connection.getSelfMute?.(); } catch { }
-    try { selfDeaf = connection.getSelfDeaf?.(); } catch { }
-
-    const needsMuteRestore = selfMute === true || selfMute == null;
-    const needsDeafRestore = currentMode === "deaf" && (selfDeaf === true || selfDeaf == null);
-
-    if (needsMuteRestore || needsDeafRestore) {
-        forceLocalMedia({
-            muted: false,
-            deafened: currentMode === "deaf" ? false : undefined
-        });
-    }
-}
-
-async function syncRemoteVoiceState(targetMode: FakeMuteMode) {
-    if (syncInFlight) return;
-    const remote = currentRemoteState();
-    if (!remote.channelId) return;
-
-    syncInFlight = true;
+    // Fallback if user was already in a call before first voiceStateUpdate was captured
     try {
-        if (targetMode === "off") {
-            if (remote.selfDeaf) {
-                await VoiceActions.toggleSelfDeaf?.();
-            } else if (remote.selfMute) {
-                await VoiceActions.toggleSelfMute?.();
-            }
-            return;
-        }
-
-        if (targetMode === "mute") {
-            if (remote.selfDeaf) {
-                await VoiceActions.toggleSelfDeaf?.();
-                await new Promise(r => setTimeout(r, 150));
-            }
-            const after = currentRemoteState();
-            if (!after.selfMute) {
-                await VoiceActions.toggleSelfMute?.();
-            }
-            scheduleRestoreBurst();
-            return;
-        }
-
-        if (targetMode === "deaf") {
-            if (!remote.selfDeaf) {
-                await VoiceActions.toggleSelfDeaf?.();
-            }
-            scheduleRestoreBurst();
-        }
+        await VoiceActions.toggleSelfMute?.();
+        await new Promise(r => setTimeout(r, 80));
+        await VoiceActions.toggleSelfMute?.();
     } catch (err) {
-        logger.warn("Konnte Voice-Status nicht umschalten:", err);
-    } finally {
-        syncInFlight = false;
+        logger.warn("Konnte Voice-Status nicht synchronisieren:", err);
     }
 }
 
 function setFakeMode(next: FakeMuteMode, notifyToast = true) {
     currentMode = next;
     notifyListeners();
-    installRtcTracker();
-    void syncRemoteVoiceState(next);
+    void syncGatewayVoiceState();
 
     if (notifyToast) {
         showToast({ text: getModeLabel(next) });
@@ -387,6 +229,26 @@ export default definePlugin({
     dependencies: ["HeaderBarAPI"],
     enabledByDefault: true,
 
+    patches: [
+        {
+            find: "self_deaf:",
+            replacement: {
+                match: /(this|\i)\.send\(4,\{([^}]*self_mute:[^}]*self_deaf:[^}]*)\}\)/,
+                replace: "$1.send(4,$self.patchVoicePayload($1,{$2}))"
+            }
+        }
+    ],
+
+    patchVoicePayload(socket: any, payload: VoiceStatePayload): VoiceStatePayload {
+        if (socket && typeof socket.send === "function") {
+            lastSocket = socket;
+        }
+        if (payload && typeof payload === "object") {
+            lastPayload = { ...payload };
+        }
+        return buildEffectivePayload(payload);
+    },
+
     headerBarButton: {
         icon: FakeMuteIcon as ComponentType<any>,
         render: () => <FakeMuteHeaderButton />,
@@ -394,41 +256,14 @@ export default definePlugin({
         location: "headerbar"
     },
 
-    flux: {
-        VOICE_STATE_UPDATES({ voiceStates }: { voiceStates: Array<{ userId?: string; channelId?: string | null; }>; }) {
-            if (currentMode === "off") return;
-            const userId = UserStore.getCurrentUser?.()?.id;
-            if (!userId) return;
-            const own = voiceStates?.find(s => s?.userId === userId);
-            if (!own?.channelId) return;
-            scheduleRestoreBurst();
-        },
-        RTC_CONNECTION_STATE({ state }: { state?: string; }) {
-            if (currentMode === "off") return;
-            if (state === "RTC_CONNECTED" || state === "RTC_CONNECTING" || state === "AUTHENTICATING") {
-                void syncRemoteVoiceState(currentMode);
-            }
-        }
-    },
-
-    start() {
-        installRtcTracker();
-        if (restoreTimer) clearInterval(restoreTimer);
-        restoreTimer = setInterval(selfCheckLocalMedia, 2000);
-    },
-
     stop() {
-        if (restoreTimer) {
-            clearInterval(restoreTimer);
-            restoreTimer = undefined;
-        }
-        clearRestoreBurst();
         const wasActive = currentMode !== "off";
         currentMode = "off";
         notifyListeners();
-        uninstallRtcTracker();
         if (wasActive) {
-            void syncRemoteVoiceState("off");
+            void syncGatewayVoiceState();
         }
+        lastSocket = null;
+        lastPayload = null;
     }
 });
