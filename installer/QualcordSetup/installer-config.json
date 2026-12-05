@@ -1,7 +1,7 @@
 {
     "AppName": "ZenCord",
     "Publisher": "ZenCord Community",
-    "AppVersion": "2.0.0",
+    "AppVersion": "2.1.0",
     "ExecutableName": "Discord.exe",
     "Description": "Moderne Discord-Erweiterung mit Quest-Automatisierung, personalisierten Themes, unbegrenzten Plugins und Live Plugin Studio.",
     "AccentColorHex": "#979797",

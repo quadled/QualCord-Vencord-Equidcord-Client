@@ -37,22 +37,22 @@ interface HighlightItem {
 
 const HIGHLIGHTS: HighlightItem[] = [
     {
-        id: "zencord-v2",
+        id: "zencord-v210",
         icon: "◈",
-        title: "ZenCord Rebrand & Grau-Weiß Design",
-        badge: { text: "v2.0.0", bg: "#ffffff", color: "#09090b" },
+        title: "ZenCord v2.1.0 · FakeMute & ZenCord-Pfade",
+        badge: { text: "v2.1.0", bg: "#ffffff", color: "#09090b" },
         accent: "#ffffff",
-        description: () => "Komplettes Rebranding zu ZenCord inklusive neuem Logo, aufgeräumter GitHub-Historie, neuem Grau-Weiß-Design in Einstellungen & Update-Log sowie dem ZenCord-Badge in der oberen Titelleiste."
+        description: () => "Neues FakeMute-Icon in der Titelleiste (Fake Mute zum Weiterreden & Fake Full Mute zum Weiterhören), umgestellte ZenCord-Ordnerstruktur (%APPDATA%\\ZenCord & %LOCALAPPDATA%\\ZenCord) sowie Grau-Weiß-Design in Einstellungen, Update-Log & Titelleiste."
     },
     {
         id: "questify",
         icon: "◎",
         title: "Questify v5.0.0 (ehem. QualQuester)",
-        badge: { text: "UPDATE", bg: "rgba(255, 255, 255, 0.14)", color: "#ffffff" },
+        badge: { text: "FIX", bg: "rgba(255, 255, 255, 0.14)", color: "#ffffff" },
         accent: "#d4d4d8",
         description: () => (
             <>
-                Über das Quest-Icon oben oder per <code>/questify</code> öffnest du das neue Glassmorphism-UI mit automatischem Quest-Abruf, Suche & Filtern, gespeicherten Optionen, Statuskarten und <code>—</code>-Minimierleiste.
+                Über das Quest-Icon oben oder per <code>/questify</code> öffnest du das Glassmorphism-UI mit Quest-Abruf, Suche &amp; Filtern, fixiertem Aktivitäts-Log und <code>—</code>-Minimierleiste.
             </>
         )
     },
